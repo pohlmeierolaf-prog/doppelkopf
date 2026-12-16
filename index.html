@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#0b4426">
 <title>Doppelkopf</title>
+<meta name="claude:search" content="Doppelkopf card game in the browser: one player against three computer opponents on a green felt table. Choose one of four difficulty levels, announce Re or Kontra, play solos or a Hochzeit, and follow the score sheet. German trick-taking card game without nines, playable on phones and desktop.">
 <style>
 :root{--cw:60px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -950,8 +951,8 @@ function showStart(){
     if (k === 'level') $('#lvHint').textContent = LEVEL_HINT[st.level];
     if (k === 'tempo') save();
   }));
-  $('#oNew').addEventListener('click', () => {
-    if (canResume && !confirm('Laufende Partie verwerfen und neu starten?')) return;
+  $('#oNew').addEventListener('click', ev => {
+    if (canResume && ev.target.dataset.ok !== '1'){ ev.target.dataset.ok = '1'; ev.target.textContent = 'Wirklich neu? Nochmal tippen'; return; }
     S.match = {games:[], length:st.length, dealer:3, level:st.level};
     S.G = newGame(S.match.dealer);
     shownTrick = 0; lastTrickKey = '';
