@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b4426">
+<title>Doppelkopf</title>
+<style>
+:root{--cw:60px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#06200f;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#f4f1e6;overscroll-behavior:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#app{position:relative;max-width:640px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;
+ background:radial-gradient(ellipse at 50% 42%,#1f8a4e 0%,#156f3d 42%,#0c4a29 100%);box-shadow:0 0 50px #000c}
+#app::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.18;
+ background:repeating-linear-gradient(35deg,#0000 0 2px,#0003 2px 3px),repeating-linear-gradient(-35deg,#0000 0 2px,#fff1 2px 3px)}
+header{position:relative;display:flex;align-items:center;gap:6px;padding:6px 8px;padding-top:max(6px,env(safe-area-inset-top));background:#0007;z-index:2}
+header .info{flex:1;text-align:center;font-size:14px;line-height:1.2}
+header .info b{color:#f3cf6e}
+button{font:inherit;font-size:14px;color:#1d1a12;background:#f2e6c4;border:none;border-radius:9px;padding:8px 12px;font-weight:650;cursor:pointer;box-shadow:0 2px 0 #9c8a5a}
+button:active{transform:translateY(1px);box-shadow:none}
+button.ghost{background:#ffffff1f;color:#f4f1e6;box-shadow:none;padding:7px 10px}
+button.primary{background:#f0c14f;box-shadow:0 2px 0 #a07a1c}
+button.danger{background:#e7b3a8;box-shadow:0 2px 0 #9a5a4c}
+button:disabled{opacity:.45;cursor:default}
+#table{position:relative;flex:1;min-height:0}
+.seat{position:absolute;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;text-align:center;z-index:1}
+#seat2{top:6px;left:50%;transform:translateX(-50%)}
+#seat1{left:6px;top:44%;transform:translateY(-50%)}
+#seat3{right:6px;top:44%;transform:translateY(-50%)}
+.name{background:#0008;padding:3px 10px;border-radius:12px;white-space:nowrap;transition:background .2s,color .2s}
+.seat.turn .name,#me.turn .name{background:#f0c14f;color:#221}
+.tags{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;max-width:120px;min-height:17px}
+.tag{font-size:11px;padding:1px 7px;border-radius:9px;background:#0006;white-space:nowrap}
+.tag.re{background:#b8322a}.tag.kontra{background:#2d5fa6}.tag.sp{background:#7d3fa0}.tag.g{background:#ffffff2a}
+.small{font-size:11px;opacity:.8}
+.backs{display:flex;height:calc(var(--cw)*.5)}
+.back{width:calc(var(--cw)*.34);height:calc(var(--cw)*.5);border-radius:3px;margin-left:calc(var(--cw)*-.25);border:1.5px solid #efe6cf;
+ background:repeating-linear-gradient(45deg,#7a1c22 0 3px,#93282f 3px 6px)}
+.back:first-child{margin-left:0}
+#trick{position:absolute;left:50%;top:52%;width:0;height:0}
+#msg{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);background:#0009;padding:5px 12px;border-radius:12px;font-size:13px;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;z-index:2}
+#msg:empty{display:none}
+#banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#000b;border:2px solid #f0c14f;padding:12px 18px;border-radius:14px;font-size:17px;font-weight:700;text-align:center;z-index:6;max-width:90%;pointer-events:none;animation:fade 2.4s forwards}
+@keyframes fade{0%{opacity:0;transform:translate(-50%,-40%)}10%{opacity:1;transform:translate(-50%,-50%)}80%{opacity:1}100%{opacity:0}}
+#actions{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 10px;min-height:42px;z-index:2}
+#me{display:flex;align-items:center;gap:6px;font-size:13px}
+#hand{position:relative;height:calc(var(--cw)*1.45 + 20px);margin:0 8px;margin-bottom:max(8px,env(safe-area-inset-bottom));z-index:3}
+.card{position:absolute;width:var(--cw);height:calc(var(--cw)*1.45);background:#fffdf6;border-radius:calc(var(--cw)*.1);
+ box-shadow:0 1px 4px #0008;color:#141414;border:1px solid #b9b2a0;overflow:hidden}
+.card.red{color:#c8102e}
+#hand .card{top:18px;transition:top .12s,left .2s;cursor:pointer}
+#hand .card.sel{top:0;box-shadow:0 0 0 3px #f0c14f,0 4px 8px #000a}
+@media (hover:hover){#hand .card:hover{top:6px}}
+#hand .card.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.ix{position:absolute;font-weight:800;line-height:.9;font-size:calc(var(--cw)*.25);text-align:center;letter-spacing:-.04em}
+.ix i{display:block;font-style:normal;font-size:.82em;margin-top:1px}
+.ix.tl{top:4%;left:5%}.ix.br{bottom:4%;right:5%;transform:rotate(180deg)}
+.mid{position:absolute;inset:20% 20%;display:flex;align-items:center;justify-content:center}
+.mid.ace{font-size:calc(var(--cw)*.62)}
+.mid.ten{display:grid;grid-template-columns:1fr 1fr;font-size:calc(var(--cw)*.17);line-height:1;justify-items:center;align-items:center;inset:18% 24%}
+.face{width:100%;height:100%;border:1.5px solid #c9a23f;border-radius:4px;background:linear-gradient(160deg,#fff6dc,#f1dca5);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2%}
+.face svg{width:70%;height:auto;fill:currentColor}
+.face span{font-weight:800;font-size:calc(var(--cw)*.3);line-height:1}
+.tcard{transition:transform .35s ease,opacity .35s ease}
+.overlay{position:absolute;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:10;padding:10px}
+.overlay.top{align-items:flex-start;background:#0006;padding-top:56px}
+.panel{background:#f7f1e1;color:#1f1d17;border-radius:16px;padding:16px 16px 14px;width:430px;max-width:100%;max-height:100%;overflow:auto;box-shadow:0 10px 40px #000c;-webkit-user-select:text;user-select:text}
+.panel h2{margin:0 0 10px;font-size:20px}
+.panel h3{margin:14px 0 6px;font-size:15px}
+.panel p{margin:6px 0;font-size:14px;line-height:1.4}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.row button{flex:1}
+.seg{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0 10px}
+.seg button{flex:1;background:#e5dcc4;box-shadow:none;padding:8px 6px;font-weight:600}
+.seg button.on{background:#1f6f3f;color:#fff}
+.hint{font-size:12px;color:#665e4a;margin-top:-4px}
+table.sc{width:100%;border-collapse:collapse;font-size:13px}
+table.sc th,table.sc td{padding:4px 3px;text-align:right;border-bottom:1px solid #d9cfb4}
+table.sc th:first-child,table.sc td:first-child{text-align:left}
+table.sc tr.sum td{font-weight:800;border-top:2px solid #1f1d17}
+.pos{color:#17703d}.neg{color:#b0281f}
+.res li{margin:2px 0;font-size:14px}
+.trumps{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.trumps .tc{position:relative;width:46px;height:67px;--cw:46px}
+.trumps .tc .card{left:0;top:0}
+.trumps .tc em{position:absolute;top:-6px;left:-6px;background:#1f6f3f;color:#fff;font-style:normal;font-size:11px;font-weight:700;border-radius:9px;padding:0 5px;z-index:2}
+.bubble{position:absolute;background:#fffdf6;color:#1d1a12;padding:5px 11px;border-radius:13px;font-weight:800;font-size:14px;z-index:7;pointer-events:none;box-shadow:0 2px 8px #0009;animation:pop 2s forwards;white-space:nowrap}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}10%{opacity:1;transform:scale(1.08)}18%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+.title{font-size:30px;font-weight:900;letter-spacing:.02em;margin:0 0 2px;color:#1f6f3f}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button class="ghost" id="bMenu" aria-label="Menü">☰</button>
+    <div class="info" id="info"></div>
+    <button class="ghost" id="bTrumpf">Trümpfe</button>
+    <button class="ghost" id="bListe">Liste</button>
+  </header>
+  <section id="table">
+    <div class="seat" id="seat1"></div>
+    <div class="seat" id="seat2"></div>
+    <div class="seat" id="seat3"></div>
+    <div id="trick"></div>
+    <div id="msg"></div>
+  </section>
+  <div id="actions">
+    <div id="me"></div>
+    <button class="primary" id="bAnn" hidden></button>
+  </div>
+  <div id="hand"></div>
+</div>
+
+<script>
+/*ENGINE-START*/
+'use strict';
+// ---------- Karten & Regeln ----------
+// Karte = 2 Zeichen: Farbe (C=Kreuz,S=Pik,H=Herz,D=Karo) + Rang (A,T=10,K,Q=Dame,J=Bube)
+const SUITS = ['C','S','H','D'];
+const SUIT_SYM = {C:'♣',S:'♠',H:'♥',D:'♦'};
+const SUIT_NAME = {C:'Kreuz',S:'Pik',H:'Herz',D:'Karo'};
+const RANK_LABEL = {A:'A',T:'10',K:'K',Q:'D',J:'B'};
+const RANK_NAME = {A:'As',T:'Zehn',K:'König',Q:'Dame',J:'Bube'};
+const VALUE = {A:11,T:10,K:4,Q:3,J:2};
+// Trümpfe von niedrig nach hoch
+const TRUMPS = {
+  normal: ['DT','DA','DJ','HJ','SJ','CJ','DQ','HQ','SQ','CQ','DK'],
+  damen: ['DQ','HQ','SQ','CQ'],
+  buben: ['DJ','HJ','SJ','CJ'],
+  fleischlos: []
+};
+const FEHL_RANK = {J:0,Q:1,K:2,T:3,A:4};
+const TYPE_NAME = {normal:'Normalspiel',damen:'Damensolo',buben:'Bubensolo',fleischlos:'Fleischlos'};
+const LEVEL_NAME = [null,null,'keine 90','keine 60','keine 30','schwarz'];
+const SIDE_NAME = {re:'Re',kontra:'Kontra'};
+const SOLOS = ['damen','buben','fleischlos'];
+
+function cardName(c){ return SUIT_NAME[c[0]]+' '+RANK_NAME[c[1]]; }
+function val(c){ return VALUE[c[1]]; }
+function tRank(c,t){ return TRUMPS[t].indexOf(c); }
+function isTrump(c,t){ return TRUMPS[t].indexOf(c) >= 0; }
+function suitOf(c,t){ return isTrump(c,t) ? 'T' : c[0]; }
+// Schlägt Karte a (später gespielt) die bisher führende Karte b? Gleiche Karten: die erste gewinnt.
+function beats(a,b,t){
+  const ta = tRank(a,t), tb = tRank(b,t);
+  if (ta >= 0 || tb >= 0) return ta > tb;
+  if (a[0] !== b[0]) return false;
+  return FEHL_RANK[a[1]] > FEHL_RANK[b[1]];
+}
+function winnerIdx(trick,t){ let w = 0; for (let i = 1; i < trick.length; i++) if (beats(trick[i].c, trick[w].c, t)) w = i; return w; }
+function trickValue(cards){ let s = 0; for (const x of cards) s += val(x.c); return s; }
+function uniq(a){ return [...new Set(a)]; }
+function legalCards(hand,trick,t){
+  if (!trick.length) return uniq(hand);
+  const ls = suitOf(trick[0].c, t);
+  const f = hand.filter(c => suitOf(c,t) === ls);
+  return uniq(f.length ? f : hand);
+}
+function makeDeck(){ const d = []; for (const s of SUITS) for (const r of 'ATKQJ') d.push(s+r, s+r); return d; }
+function shuffle(a,rng){ rng = rng || Math.random; for (let i = a.length-1; i > 0; i--){ const j = Math.floor(rng()*(i+1)); const x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+const SORT_SUIT = {C:3,H:2,S:1,D:0};
+function sortKey(c,t){ return isTrump(c,t) ? 1000 + tRank(c,t) : SORT_SUIT[c[0]]*10 + FEHL_RANK[c[1]]; }
+function sortHand(h,t){ return h.sort((a,b) => sortKey(b,t) - sortKey(a,t)); }
+function cqCount(h){ let n = 0; for (const c of h) if (c === 'CQ') n++; return n; }
+function other(s){ return s === 're' ? 'kontra' : 're'; }
+
+// ---------- Spielzustand (nur einfache Daten, JSON-tauglich) ----------
+function newGame(dealer,rng){
+  const d = shuffle(makeDeck(), rng);
+  return {
+    v:1, dealer, type:'normal', phase:'vorbehalt',
+    hands:[0,1,2,3].map(i => sortHand(d.slice(i*10, i*10+10), 'normal')),
+    decl:[null,null,null,null], solist:-1, hochzeit:-1, partner:-1, clarify:-1, alone:false,
+    party:['kontra','kontra','kontra','kontra'], ann:{re:0,kontra:0}, annBy:[0,0,0,0], annLog:[],
+    trick:[], tricks:[], turn:(dealer+1)%4, voids:[{},{},{},{}], result:null, recorded:false
+  };
+}
+function vorbehaltOrder(G){ return [1,2,3,4].map(i => (G.dealer+i)%4); }
+function nextDeclarer(G){ return vorbehaltOrder(G).find(p => G.decl[p] === null); }
+function declOptions(G,p){ return [cqCount(G.hands[p]) === 2 ? 'hochzeit' : 'gesund', 'damen', 'buben', 'fleischlos']; }
+function setParties(G){
+  if (G.solist >= 0) G.party = [0,1,2,3].map(i => i === G.solist ? 're' : 'kontra');
+  else if (G.hochzeit >= 0) G.party = [0,1,2,3].map(i => i === G.hochzeit || i === G.partner ? 're' : 'kontra');
+  else G.party = G.hands.map(h => cqCount(h) > 0 ? 're' : 'kontra');
+}
+function resolveVorbehalt(G){
+  const order = vorbehaltOrder(G);
+  const solo = order.find(p => SOLOS.includes(G.decl[p]));
+  if (solo !== undefined){ G.type = G.decl[solo]; G.solist = solo; G.turn = solo; }
+  else {
+    const h = order.find(p => G.decl[p] === 'hochzeit' || cqCount(G.hands[p]) === 2);
+    if (h !== undefined) G.hochzeit = h;
+    G.turn = (G.dealer+1)%4;
+  }
+  setParties(G);
+  G.hands.forEach(h => sortHand(h, G.type));
+  G.phase = 'play';
+}
+// Einzelspieler gegen drei (Solo oder Hochzeit ohne Partner)
+function lonePlayer(G){ if (G.solist >= 0) return G.solist; if (G.alone) return G.hochzeit; return -1; }
+
+// ---------- Ansagen ----------
+// Re/Kontra bis zur 2. eigenen Karte (mind. 9 Karten auf der Hand), jede weitere Absage einen Stich später.
+// Bei Hochzeit zählt alles ab dem Klärungsstich.
+function annOffset(G){ if (G.hochzeit >= 0) return G.clarify < 0 ? null : G.clarify; return 0; }
+function canAnnounce(G,p,level){
+  if (G.phase !== 'play' || level < 1 || level > 5) return false;
+  const off = annOffset(G); if (off === null) return false;
+  if (G.ann[G.party[p]] >= level) return false;
+  return G.hands[p].length >= 10 - level - off;
+}
+function nextAnnounce(G,p){ const l = G.ann[G.party[p]] + 1; return canAnnounce(G,p,l) ? l : 0; }
+function announce(G,p,level){
+  const s = G.party[p];
+  G.ann[s] = Math.max(G.ann[s], level);
+  G.annBy[p] = Math.max(G.annBy[p], level);
+  G.annLog.push({p, level, side:s});
+}
+function annText(side,level){ return level === 1 ? SIDE_NAME[side] : LEVEL_NAME[level]; }
+
+// ---------- Spielzug ----------
+function playCard(G,p,c){
+  const h = G.hands[p], i = h.indexOf(c);
+  if (G.phase !== 'play' || G.turn !== p || i < 0 || G.trick.length >= 4) throw new Error('Zug nicht erlaubt');
+  if (!legalCards(h, G.trick, G.type).includes(c)) throw new Error('Karte nicht erlaubt');
+  h.splice(i, 1);
+  if (G.trick.length){ const ls = suitOf(G.trick[0].c, G.type); if (suitOf(c, G.type) !== ls) G.voids[p][ls] = true; }
+  G.trick.push({p, c});
+  G.turn = (p+1)%4;
+}
+function finishTrick(G){
+  const w = G.trick[winnerIdx(G.trick, G.type)].p;
+  G.tricks.push({cards:G.trick, winner:w});
+  G.trick = [];
+  G.turn = w;
+  let event = null;
+  if (G.hochzeit >= 0 && G.partner < 0 && !G.alone){
+    const n = G.tricks.length, lead = G.tricks[n-1].cards[0].c;
+    if (suitOf(lead, G.type) !== 'T' && w !== G.hochzeit){ G.partner = w; G.party[w] = 're'; G.clarify = n; event = 'partner'; }
+    else if (n >= 3){ G.alone = true; G.clarify = n; event = 'alone'; }
+  }
+  if (G.tricks.length === 10){ G.phase = 'over'; G.result = scoreGame(G); }
+  return {winner:w, event};
+}
+
+// ---------- Wertung ----------
+function scoreGame(G){
+  const aug = {re:0,kontra:0}, tr = {re:0,kontra:0};
+  for (const t of G.tricks){ const s = G.party[t.winner]; aug[s] += trickValue(t.cards); tr[s]++; }
+  const L = G.ann;
+  const met = (lv,oa,ot) => lv === 2 ? oa < 90 : lv === 3 ? oa < 60 : lv === 4 ? oa < 30 : lv === 5 ? ot === 0 : true;
+  const wins = s => {
+    const o = other(s);
+    if (L[s] >= 2) return met(L[s], aug[o], tr[o]);
+    if (L[o] === 5) return tr[s] > 0;
+    const need = L[o] >= 2 ? [0,0,90,60,30][L[o]] : (s === 're' ? 121 : 120);
+    return aug[s] >= need;
+  };
+  const winner = wins('re') ? 're' : wins('kontra') ? 'kontra' : null;
+  const items = [];
+  if (winner){
+    const lo = other(winner);
+    items.push(['Gewonnen (keine 120)', 1]);
+    if (aug[lo] < 90) items.push(['keine 90', 1]);
+    if (aug[lo] < 60) items.push(['keine 60', 1]);
+    if (aug[lo] < 30) items.push(['keine 30', 1]);
+    if (tr[lo] === 0) items.push(['schwarz', 1]);
+    for (const s of ['re','kontra']) for (let l = 2; l <= L[s]; l++) items.push([SIDE_NAME[s]+' sagte „'+LEVEL_NAME[l]+'“', 1]);
+  }
+  const game = items.reduce((a,x) => a + x[1], 0);
+  const solo = lonePlayer(G) >= 0;
+  const extras = [];
+  if (G.type === 'normal' && !solo){
+    G.tricks.forEach((t,i) => {
+      const ws = G.party[t.winner], v = trickValue(t.cards);
+      if (v >= 40) extras.push({side:ws, text:'Doppelkopf ('+v+' Augen)'});
+      for (const x of t.cards) if (x.c === 'DA' && G.party[x.p] !== ws) extras.push({side:ws, text:'Fuchs gefangen'});
+      if (i === 9 && t.cards[winnerIdx(t.cards, G.type)].c === 'CJ') extras.push({side:ws, text:'Karlchen (letzter Stich)'});
+    });
+    if (winner === 'kontra') extras.push({side:'kontra', text:'Gegen die Alten'});
+  }
+  const exRe = extras.filter(e => e.side === 're').length, exKo = extras.length - exRe;
+  const mult = (L.re >= 1 ? 2 : 1) * (L.kontra >= 1 ? 2 : 1);
+  const V = ((winner === 're' ? game : winner === 'kontra' ? -game : 0) + exRe - exKo) * mult;
+  const pts = G.party.map(s => s === 're' ? (solo ? 3*V : V) : -V);
+  return {aug, tr, winner, items, game, extras, exRe, exKo, mult, V, pts, solo};
+}
+
+// ---------- Wissen eines Spielers über die Parteien ----------
+function knowledge(G,obs){
+  if (G.solist >= 0 || G.hochzeit >= 0) return G.party.slice();
+  const K = [null,null,null,null];
+  K[obs] = G.party[obs];
+  const seen = c => { if (c.c === 'CQ') K[c.p] = 're'; };
+  for (const t of G.tricks) t.cards.forEach(seen);
+  G.trick.forEach(seen);
+  for (const a of G.annLog) K[a.p] = a.side;
+  const reN = K.filter(x => x === 're').length, koN = K.filter(x => x === 'kontra').length;
+  if (reN >= 2) K.forEach((x,i) => { if (x === null) K[i] = 'kontra'; });
+  else if (koN >= 2) K.forEach((x,i) => { if (x === null) K[i] = 're'; });
+  return K;
+}
+
+// ---------- Computer-Spieler ----------
+// Stufen: 0 Anfänger (zufällig), 1 Normal (Faustregeln), 2 Gut (+ Kartengedächtnis, Ansagen, Solos), 3 Profi (+ Simulation)
+const minBy = (arr,f) => arr.reduce((b,c) => f(c) < f(b) ? c : b);
+const maxBy = (arr,f) => arr.reduce((b,c) => f(c) > f(b) ? c : b);
+function playedCards(G){ const a = []; for (const t of G.tricks) for (const x of t.cards) a.push(x.c); for (const x of G.trick) a.push(x.c); return a; }
+function unseenFor(G,p){
+  const pool = makeDeck();
+  const rm = c => { const i = pool.indexOf(c); if (i >= 0) pool.splice(i,1); };
+  playedCards(G).forEach(rm); G.hands[p].forEach(rm);
+  return pool;
+}
+function isTop(c,ctx){
+  const t = ctx.t;
+  if (!ctx.mem){
+    if (isTrump(c,t)) return tRank(c,t) >= TRUMPS[t].length - (t === 'normal' ? 3 : 1);
+    return c[1] === 'A';
+  }
+  if (isTrump(c,t)) return !ctx.unseen.some(u => isTrump(u,t) && tRank(u,t) > tRank(c,t));
+  return !ctx.unseen.some(u => !isTrump(u,t) && u[0] === c[0] && FEHL_RANK[u[1]] > FEHL_RANK[c[1]]);
+}
+
+function heurPlay(G,p,legal,o){
+  const t = G.type;
+  const ctx = {t, mem:o.mem, unseen:o.mem ? unseenFor(G,p) : null};
+  const K = o.omni ? G.party : knowledge(G,p);
+  const me = G.party[p], hand = G.hands[p];
+  const partner = q => q !== p && K[q] === me;
+  const trumpCost = c => isTrump(c,t) ? tRank(c,t) + 1 : 0;
+  const isFox = c => t === 'normal' && c === 'DA';
+  const discard = () => minBy(legal, c => val(c) + trumpCost(c)*0.7 + (isFox(c) ? 6 : 0) + (isTrump(c,t) ? 0.5 : 0));
+  const ledCount = {};
+  for (const tr of G.tricks){ const s = suitOf(tr.cards[0].c, t); ledCount[s] = (ledCount[s]||0) + 1; }
+  const others = [1,2,3].map(i => (p+i)%4);
+
+  // ----- Ausspielen -----
+  if (!G.trick.length){
+    const fehl = legal.filter(c => !isTrump(c,t)), trumps = legal.filter(c => isTrump(c,t));
+    const oppVoid = s => o.mem && others.some(q => !partner(q) && G.voids[q][s]);
+    const myTrumps = hand.filter(c => isTrump(c,t)).length;
+    // Hochzeiter sucht Partner: Fehl ausspielen, das andere stechen können
+    if (G.hochzeit === p && G.partner < 0 && !G.alone && fehl.length) return minBy(fehl, c => val(c) + (c[1] === 'A' ? 20 : 0));
+    const solo = lonePlayer(G) === p || G.solist === p;
+    if (solo && trumps.length){
+      const top = trumps.filter(c => isTop(c,ctx));
+      if (top.length) return maxBy(top, c => tRank(c,t));
+    }
+    const aces = fehl.filter(c => c[1] === 'A' && !(ledCount[c[0]] > 0) && !oppVoid(c[0]));
+    if (aces.length) return minBy(aces, c => hand.filter(x => x[0] === c[0] && !isTrump(x,t)).length);
+    if (o.mem){
+      const tops = fehl.filter(c => isTop(c,ctx) && !oppVoid(c[0]) && (ledCount[c[0]]||0) < 2);
+      if (tops.length) return maxBy(tops, val);
+    }
+    if (solo && trumps.length && myTrumps >= 3) return maxBy(trumps, c => tRank(c,t));
+    if (t === 'normal' && me === 're' && myTrumps >= 6 && trumps.length){
+      const top = trumps.filter(c => isTop(c,ctx));
+      if (top.length && myTrumps >= 7) return maxBy(top, c => tRank(c,t));
+      const js = trumps.filter(c => c[1] === 'J');
+      if (js.length) return minBy(js, c => tRank(c,t));
+    }
+    if (o.mem){
+      const byVal = fehl.slice().sort((a,b) => val(a) - val(b));
+      for (const c of byVal){
+        const s = c[0];
+        if (others.some(q => partner(q) && G.voids[q][s]) && !oppVoid(s)) return c;
+      }
+    }
+    if (fehl.length) return minBy(fehl, c => val(c) + (c[1] === 'T' ? 8 : 0) + (c[1] === 'A' ? 5 : 0) + (oppVoid(c[0]) ? 6 : 0) + (ledCount[c[0]]||0));
+    return minBy(trumps, c => val(c)*0.6 + tRank(c,t) + (isFox(c) ? 8 : 0));
+  }
+
+  // ----- Zugeben -----
+  const wI = winnerIdx(G.trick, t), wp = G.trick[wI].p, wc = G.trick[wI].c;
+  const after = []; for (let j = 1; j <= 3 - G.trick.length; j++) after.push((p+j)%4);
+  const oppAfter = after.filter(q => !partner(q));
+  const tv = trickValue(G.trick);
+  const canBeat = legal.filter(c => beats(c, wc, t));
+  const holds = c => {
+    if (!oppAfter.length) return true;
+    if (isTrump(c,t)) return isTop(c,ctx);
+    const s = c[0];
+    const ruffRisk = o.mem ? oppAfter.some(q => G.voids[q][s]) : (ledCount[s]||0) >= 1;
+    return isTop(c,ctx) && !ruffRisk;
+  };
+  const cost = c => isTrump(c,t) ? (tRank(c,t)+1)*2 - val(c)*0.5 : -val(c);
+  if (partner(wp) && holds(wc)){
+    // Schmieren: Partner bekommt den Stich sicher
+    return maxBy(legal, c => val(c) - (isTrump(c,t) && !(t === 'normal' && (c === 'DA' || c === 'DT')) ? tRank(c,t)*1.2 + 2 : 0));
+  }
+  if (canBeat.length && !partner(wp)){
+    if (!oppAfter.length){
+      const c = minBy(canBeat, cost);
+      if (tv + val(c) >= 8 || cost(c) <= 4) return c;
+    } else {
+      const good = canBeat.filter(holds);
+      if (good.length){
+        const c = minBy(good, cost);
+        if (tv >= 6 || !isTrump(c,t) || G.trick.length === 1) return c;
+      }
+      if (tv >= 14) return maxBy(canBeat, c => isTrump(c,t) ? 100 + tRank(c,t) : FEHL_RANK[c[1]]);
+    }
+  }
+  return discard();
+}
+
+// ---------- Profi: Simulation ----------
+function cloneG(G){
+  return Object.assign({}, G, {
+    hands:G.hands.map(h => h.slice()), decl:G.decl.slice(), party:G.party.slice(), ann:Object.assign({}, G.ann),
+    annBy:G.annBy.slice(), annLog:G.annLog.slice(), trick:G.trick.slice(), tricks:G.tricks.slice(),
+    voids:G.voids.map(v => Object.assign({}, v)), result:null
+  });
+}
+// Verteilt die unbekannten Karten zufällig, passend zu allem, was Spieler p weiß
+function sampleWorld(G,p,rng){
+  const t = G.type, pool = unseenFor(G,p);
+  const others = [0,1,2,3].filter(q => q !== p);
+  const normal = t === 'normal' && G.hochzeit < 0 && G.solist < 0;
+  const K = normal ? knowledge(G,p) : null;
+  const cqPlayed = [0,0,0,0];
+  for (const tr of G.tricks) for (const x of tr.cards) if (x.c === 'CQ') cqPlayed[x.p]++;
+  for (const x of G.trick) if (x.c === 'CQ') cqPlayed[x.p]++;
+  for (let attempt = 0; attempt < 60; attempt++){
+    const ignoreVoids = attempt >= 50;
+    const hands = [[],[],[],[]], room = [0,0,0,0], cqHave = cqPlayed.slice();
+    others.forEach(q => room[q] = G.hands[q].length);
+    const cards = shuffle(pool.slice(), rng);
+    let rest = cards, ok = true;
+    const special = normal || G.hochzeit >= 0;
+    if (special){
+      const cqs = cards.filter(c => c === 'CQ'); rest = cards.filter(c => c !== 'CQ');
+      if (G.hochzeit >= 0){ for (const c of cqs){ hands[G.hochzeit].push(c); room[G.hochzeit]--; } }
+      else {
+        const req = shuffle(others.filter(q => K[q] === 're' && cqHave[q] === 0 && room[q] > 0), rng);
+        for (const c of cqs){
+          const cand = req.length ? [req.shift()] : others.filter(q => K[q] !== 'kontra' && cqHave[q] === 0 && room[q] > 0 && (ignoreVoids || !G.voids[q].T));
+          if (!cand.length){ ok = false; break; }
+          const q = cand[Math.floor(rng()*cand.length)];
+          hands[q].push(c); room[q]--; cqHave[q]++;
+        }
+      }
+      if (others.some(q => room[q] < 0)) ok = false;
+    }
+    if (!ok) continue;
+    const allowed = (q,c) => room[q] > 0 && (ignoreVoids || !G.voids[q][suitOf(c,t)]);
+    const nAllowed = c => others.filter(q => ignoreVoids || !G.voids[q][suitOf(c,t)]).length;
+    rest.sort((a,b) => nAllowed(a) - nAllowed(b));
+    for (const c of rest){
+      const cand = others.filter(q => allowed(q,c));
+      if (!cand.length){ ok = false; break; }
+      let tot = 0; for (const q of cand) tot += room[q];
+      let r = rng()*tot, pick = cand[0];
+      for (const q of cand){ r -= room[q]; if (r < 0){ pick = q; break; } }
+      hands[pick].push(c); room[pick]--;
+    }
+    if (!ok) continue;
+    const S = cloneG(G);
+    others.forEach(q => S.hands[q] = hands[q]);
+    if (normal){ S.party = [0,1,2,3].map(q => (q === p ? G.party[p] === 're' : cqHave[q] > 0 || S.hands[q].includes('CQ')) ? 're' : 'kontra'); }
+    return S;
+  }
+  return null;
+}
+function rollout(S){
+  let guard = 0;
+  while (S.phase === 'play' && guard++ < 60){
+    if (S.trick.length === 4){ finishTrick(S); continue; }
+    const q = S.turn, lg = legalCards(S.hands[q], S.trick, S.type);
+    playCard(S, q, lg.length === 1 ? lg[0] : heurPlay(S, q, lg, {mem:true, omni:true}));
+  }
+}
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+let MC_BUDGET = 220;
+function evalFor(S,p){ const r = S.result; return r.pts[p] + (r.aug[S.party[p]] - 120)/80; }
+function mcPlay(G,p,legal,rng){
+  const sum = {}, n = {};
+  legal.forEach(c => { sum[c] = 0; n[c] = 0; });
+  const t0 = now();
+  for (let it = 0; it < 300; it++){
+    const W = sampleWorld(G,p,rng); if (!W) break;
+    for (const c of legal){
+      const S = cloneG(W); playCard(S,p,c); rollout(S);
+      if (S.result){ sum[c] += evalFor(S,p); n[c]++; }
+    }
+    if (it >= 10 && now() - t0 > MC_BUDGET) break;
+  }
+  if (!legal.some(c => n[c] > 0)) return heurPlay(G,p,legal,{mem:true,omni:false});
+  return maxBy(legal, c => n[c] ? sum[c]/n[c] : -1e9);
+}
+
+// Handstärke für Ansagen (Stufe Gut)
+function handStrength(G,p){
+  const t = G.type, h = G.hands[p];
+  let s = 0;
+  for (const c of h){
+    if (isTrump(c,t)){
+      const r = tRank(c,t);
+      s += t === 'normal' ? [0.5,0.6,1,1,1.1,1.2,1.5,1.8,2.2,2.6,3][r] : [2,2.4,2.8,3.2][r];
+    } else if (c[1] === 'A') s += 1.2;
+    else if (c[1] === 'T' && h.includes(c[0]+'A')) s += 0.6;
+  }
+  if (t === 'normal') for (const su of ['C','S','H']) if (!h.some(c => c[0] === su && !isTrump(c,t))) s += 0.8;
+  return s;
+}
+let ANN_T = {re:12, kontra:14, k90:17};
+function aiAnnounce(G,p,lvl,rng){
+  rng = rng || Math.random;
+  if (lvl < 2) return 0;
+  const L = nextAnnounce(G,p); if (!L) return 0;
+  if (lvl === 2){
+    if (G.type !== 'normal' || G.tricks.length > 2) return 0;
+    const s = handStrength(G,p), side = G.party[p];
+    if (L === 1 && s >= ANN_T[side]) return 1;
+    if (L === 2 && G.ann[side] >= 1 && s >= ANN_T.k90) return 2;
+    return 0;
+  }
+  return mcAnnounce(G,p,L,rng);
+}
+function mcAnnounce(G,p,L,rng){
+  if (L > 3) return 0;
+  const side = G.party[p];
+  let without = 0, withA = 0, winN = 0, n = 0;
+  const t0 = now();
+  for (let it = 0; it < 120; it++){
+    const W = sampleWorld(G,p,rng); if (!W) break;
+    rollout(W); if (!W.result) continue;
+    without += W.result.pts[p];
+    const ann0 = W.ann; W.ann = Object.assign({}, ann0); W.ann[side] = L;
+    const r = scoreGame(W); W.ann = ann0;
+    withA += r.pts[p]; if (r.winner === side) winN++;
+    n++;
+    if (it >= 16 && now() - t0 > MC_BUDGET) break;
+  }
+  if (n < 8) return 0;
+  const need = L === 1 ? 0.68 : 0.8;
+  return (winN/n >= need && withA/n > without/n + 0.1) ? L : 0;
+}
+// Vorbehalt (Gesund / Hochzeit / Solo)
+function aiDeclare(G,p,lvl,rng){
+  rng = rng || Math.random;
+  const base = declOptions(G,p)[0];
+  if (lvl < 2) return base;
+  const h = G.hands[p];
+  const cnt = f => h.filter(f).length;
+  const q = cnt(c => c[1] === 'Q'), j = cnt(c => c[1] === 'J'), aces = cnt(c => c[1] === 'A'), tens = cnt(c => c[1] === 'T');
+  const hiQ = cnt(c => c === 'CQ' || c === 'SQ'), hiJ = cnt(c => c === 'CJ' || c === 'SJ');
+  if (lvl === 2){
+    if (q >= 6 || (q >= 5 && hiQ >= 2 && aces >= 2)) return 'damen';
+    if (j >= 6 || (j >= 5 && hiJ >= 2 && aces >= 2)) return 'buben';
+    if (aces >= 6 || (aces >= 5 && tens >= 3)) return 'fleischlos';
+    return base;
+  }
+  const cands = [];
+  if (q >= 4) cands.push('damen');
+  if (j >= 4) cands.push('buben');
+  if (aces >= 4) cands.push('fleischlos');
+  let best = base, bestVal = 1.2;
+  for (const typ of cands){
+    let sum = 0, win = 0, n = 0;
+    const t0 = now();
+    for (let it = 0; it < 80; it++){
+      const S = cloneG(G);
+      const pool = shuffle(makeDeck(), rng);
+      for (const c of h) pool.splice(pool.indexOf(c), 1);
+      let k = 0;
+      for (let o = 0; o < 4; o++) if (o !== p){ S.hands[o] = pool.slice(k, k+10); k += 10; }
+      S.decl = G.decl.slice(); S.decl[p] = typ;
+      S.type = typ; S.solist = p; S.hochzeit = -1; S.turn = p; S.phase = 'play';
+      setParties(S);
+      rollout(S);
+      if (!S.result) continue;
+      sum += S.result.pts[p]; if (S.result.winner === 're') win++; n++;
+      if (it >= 20 && now() - t0 > MC_BUDGET*1.5) break;
+    }
+    if (n && win/n >= 0.72 && sum/n > bestVal){ best = typ; bestVal = sum/n; }
+  }
+  return best;
+}
+function aiPlay(G,p,lvl,rng){
+  rng = rng || Math.random;
+  const legal = legalCards(G.hands[p], G.trick, G.type);
+  if (legal.length === 1) return legal[0];
+  if (lvl <= 0) return legal[Math.floor(rng()*legal.length)];
+  if (lvl >= 3) return mcPlay(G,p,legal,rng);
+  return heurPlay(G,p,legal,{mem:lvl >= 2, omni:false});
+}
+
+// ---------- Speicherstand prüfen (nur einfache Daten) ----------
+const CARD_RE = /^[CSHD][ATKQJ]$/;
+function validGame(G){
+  try {
+    if (!G || typeof G !== 'object' || G.v !== 1) return false;
+    if (!(G.type in TRUMPS) || !['vorbehalt','play','over'].includes(G.phase)) return false;
+    const int = (x,lo,hi) => Number.isInteger(x) && x >= lo && x <= hi;
+    if (!int(G.dealer,0,3) || !int(G.turn,0,3) || !int(G.solist,-1,3) || !int(G.hochzeit,-1,3) || !int(G.partner,-1,3) || !int(G.clarify,-1,10)) return false;
+    if (!Array.isArray(G.hands) || G.hands.length !== 4 || !Array.isArray(G.tricks) || G.tricks.length > 10 || !Array.isArray(G.trick) || G.trick.length > 4) return false;
+    if (!Array.isArray(G.party) || G.party.length !== 4 || !G.party.every(s => s === 're' || s === 'kontra')) return false;
+    if (!G.ann || !int(G.ann.re,0,5) || !int(G.ann.kontra,0,5)) return false;
+    if (!Array.isArray(G.annBy) || G.annBy.length !== 4 || !G.annBy.every(x => int(x,0,5))) return false;
+    if (!Array.isArray(G.annLog) || !G.annLog.every(a => a && int(a.p,0,3) && int(a.level,1,5) && (a.side === 're' || a.side === 'kontra'))) return false;
+    if (!Array.isArray(G.decl) || G.decl.length !== 4 || !G.decl.every(d => d === null || ['gesund','hochzeit','damen','buben','fleischlos'].includes(d))) return false;
+    if (!Array.isArray(G.voids) || G.voids.length !== 4 || !G.voids.every(v => v && typeof v === 'object' && Object.keys(v).every(k => /^[CSHDT]$/.test(k) && v[k] === true))) return false;
+    const all = [];
+    for (const h of G.hands){ if (!Array.isArray(h) || !h.every(c => typeof c === 'string' && CARD_RE.test(c))) return false; all.push(...h); }
+    const play = x => x && int(x.p,0,3) && typeof x.c === 'string' && CARD_RE.test(x.c);
+    for (const t of G.tricks){ if (!t || !Array.isArray(t.cards) || t.cards.length !== 4 || !t.cards.every(play) || !int(t.winner,0,3)) return false; all.push(...t.cards.map(x => x.c)); }
+    if (!G.trick.every(play)) return false;
+    all.push(...G.trick.map(x => x.c));
+    if (all.sort().join() !== makeDeck().sort().join()) return false;
+    G.alone = G.alone === true; G.recorded = G.recorded === true;
+    G.result = G.phase === 'over' ? scoreGame(G) : null;
+    return true;
+  } catch(e){ return false; }
+}
+/*ENGINE-END*/
+</script>
+
+<script>
+'use strict';
+// ---------- Oberfläche ----------
+const NAMES = ['Du','Hanne','Kalle','Gerd'];
+const LEVELS = ['Anfänger','Normal','Gut','Profi'];
+const LEVEL_HINT = ['spielt zufällige erlaubte Karten','spielt nach einfachen Faustregeln','merkt sich Karten, sagt an, spielt Solos','rechnet Kartenverteilungen durch'];
+const KEY = 'doppelkopf.v1';
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const isTouch = matchMedia('(pointer: coarse)').matches;
+let S = null;            // {v, settings, match, G}
+let timer = null, sel = null, shownTrick = 0, lastTrickKey = '';
+
+const DEFAULT_SETTINGS = {level:1, length:12, tempo:'normal'};
+
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+function load(){
+  try {
+    const o = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (!o || o.v !== 1 || typeof o.settings !== 'object' || !o.settings) return null;
+    const st = o.settings;
+    const settings = {
+      level: [0,1,2,3].includes(st.level) ? st.level : 1,
+      length: [0,12,24].includes(st.length) ? st.length : 12,
+      tempo: st.tempo === 'fast' ? 'fast' : 'normal'
+    };
+    let match = null;
+    const m = o.match;
+    if (m && typeof m === 'object' && Array.isArray(m.games) && m.games.length < 10000 &&
+        m.games.every(g => g && Array.isArray(g.pts) && g.pts.length === 4 && g.pts.every(Number.isInteger) && typeof g.label === 'string' && g.label.length < 40) &&
+        [0,12,24].includes(m.length) && Number.isInteger(m.dealer) && m.dealer >= 0 && m.dealer < 4){
+      match = {games:m.games.map(g => ({pts:g.pts.slice(), label:g.label})), length:m.length, dealer:m.dealer, level:[0,1,2,3].includes(m.level) ? m.level : settings.level};
+    }
+    const G = match && validGame(o.G) ? o.G : null;
+    return {v:1, settings, match: G || (match && match.games.length) ? match : null, G};
+  } catch(e){ return null; }
+}
+function totals(){ const t = [0,0,0,0]; if (S.match) for (const g of S.match.games) g.pts.forEach((x,i) => t[i] += x); return t; }
+function sp(){ return S.settings.tempo === 'fast' ? 0.45 : 1; }
+function level(){ return S.match ? S.match.level : S.settings.level; }
+
+// ---------- Karten zeichnen ----------
+const SVG_FACE = {
+  K:'<svg viewBox="0 0 24 14"><path d="M2 13 L3.5 3 L8.5 8 L12 1 L15.5 8 L20.5 3 L22 13 Z"/><circle cx="3.5" cy="2.5" r="1.4"/><circle cx="12" cy="1" r="1.4"/><circle cx="20.5" cy="2.5" r="1.4"/></svg>',
+  Q:'<svg viewBox="0 0 24 14"><path d="M3 13 Q4 6 7 8 Q9 3 12 6 Q15 3 17 8 Q20 6 21 13 Z"/><circle cx="12" cy="2.5" r="2"/></svg>',
+  J:'<svg viewBox="0 0 24 14"><path d="M3 13 Q3 6 11 6 Q19 6 20 13 Z"/><path d="M13 6.5 Q18 0 23.5 0.5 Q19 2.5 16 7.5 Z"/></svg>'
+};
+function cardHTML(c){
+  const sym = SUIT_SYM[c[0]], lab = RANK_LABEL[c[1]], r = c[1];
+  let mid;
+  if (r === 'A') mid = '<div class="mid ace">'+sym+'</div>';
+  else if (r === 'T') mid = '<div class="mid ten">'+(sym+' ').repeat(10).split(' ').slice(0,10).map(s => '<span>'+s+'</span>').join('')+'</div>';
+  else mid = '<div class="mid"><div class="face">'+SVG_FACE[r]+'<span>'+lab+sym+'</span></div></div>';
+  return '<span class="ix tl">'+lab+'<i>'+sym+'</i></span>'+mid+'<span class="ix br">'+lab+'<i>'+sym+'</i></span>';
+}
+function cardEl(c){
+  const e = document.createElement('div');
+  e.className = 'card' + (c[0] === 'H' || c[0] === 'D' ? ' red' : '');
+  e.innerHTML = cardHTML(c);
+  e.setAttribute('aria-label', cardName(c));
+  return e;
+}
+
+// ---------- Layout ----------
+function layout(){
+  lastTrickKey = '';
+  const W = app.clientWidth, H = app.clientHeight;
+  let cw = Math.min((W - 16) / (1 + 9*0.58), H / 7.4, 96);
+  cw = Math.max(cw, 38);
+  app.style.setProperty('--cw', cw.toFixed(1) + 'px');
+  render();
+}
+window.addEventListener('resize', layout);
+
+// ---------- Rendern ----------
+function render(){
+  const G = S && S.G;
+  const tot = S ? totals() : [0,0,0,0];
+  const m = S && S.match;
+  const nr = m ? m.games.length + (G && G.phase !== 'over' ? 1 : 0) : 0;
+  $('#info').innerHTML = m ? 'Spiel <b>'+Math.max(1,nr)+(m.length ? '/'+m.length : '')+'</b> · '+LEVELS[m.level]+' · Du: <b>'+fmt(tot[0])+'</b>' : 'Doppelkopf';
+  for (let p = 1; p <= 3; p++) renderSeat(p);
+  renderMe();
+  renderTrick();
+  renderHand();
+}
+function fmt(x){ return x > 0 ? '+'+x : String(x); }
+function tagsFor(p){
+  const G = S.G, t = [];
+  if (!G) return '';
+  if (G.dealer === p) t.push('<span class="tag g">Geber</span>');
+  if (G.phase === 'vorbehalt'){
+    if (G.decl[p]) t.push('<span class="tag g">'+(G.decl[p] === 'gesund' ? 'gesund' : 'Vorbehalt')+'</span>');
+  } else {
+    if (G.solist === p) t.push('<span class="tag sp">'+TYPE_NAME[G.type]+'</span>');
+    if (G.hochzeit === p) t.push('<span class="tag sp">Hochzeit'+(G.alone ? ' (allein)' : '')+'</span>');
+    if (G.partner === p) t.push('<span class="tag re">Partner</span>');
+    if (G.annBy[p]) t.push('<span class="tag '+G.party[p]+'">'+annText(G.party[p], G.annBy[p])+'</span>');
+  }
+  return t.join('');
+}
+function renderSeat(p){
+  const G = S && S.G, el = $('#seat'+p);
+  if (!G){ el.innerHTML = ''; return; }
+  const n = G.hands[p].length, tricks = G.tricks.filter(t => t.winner === p).length;
+  el.className = 'seat' + (G.phase === 'play' && G.turn === p && G.trick.length < 4 ? ' turn' : '');
+  el.innerHTML = '<div class="name">'+NAMES[p]+'</div><div class="backs">'+'<div class="back"></div>'.repeat(n)+'</div>'+
+    '<div class="tags">'+tagsFor(p)+'</div><div class="small">'+(G.phase !== 'vorbehalt' ? 'Stiche: '+tricks : '')+'</div>';
+}
+function renderMe(){
+  const G = S && S.G, el = $('#me'), b = $('#bAnn');
+  if (!G){ el.innerHTML = ''; b.hidden = true; return; }
+  let party = '';
+  if (G.phase !== 'vorbehalt'){
+    if (G.hochzeit >= 0 && G.partner < 0 && !G.alone && G.hochzeit !== 0) party = '';
+    else party = '<span class="tag '+G.party[0]+'">'+SIDE_NAME[G.party[0]]+(lonePlayer(G) === 0 ? ' (allein)' : '')+'</span>';
+  }
+  const tricks = G.tricks.filter(t => t.winner === 0).length;
+  el.className = G.phase === 'play' && G.turn === 0 && G.trick.length < 4 ? 'turn' : '';
+  el.innerHTML = '<span class="name">Du</span>'+party+tagsFor(0)+(G.phase !== 'vorbehalt' ? '<span class="small">Stiche: '+tricks+'</span>' : '');
+  const L = G.phase === 'play' ? nextAnnounce(G,0) : 0;
+  b.hidden = !L;
+  if (L) b.textContent = '„'+annText(G.party[0], L)+'“ ansagen';
+}
+const POS = {
+  0:{x:-0.5, y:0.12, r:2,  dx:0,  dy:1},
+  1:{x:-1.5, y:-0.72, r:-9, dx:-1, dy:0},
+  2:{x:-0.5, y:-1.58, r:-3, dx:0,  dy:-1},
+  3:{x:0.5,  y:-0.72, r:8,  dx:1,  dy:0}
+};
+function renderTrick(){
+  const G = S && S.G, box = $('#trick');
+  const cards = G ? G.trick : [];
+  const key = G ? G.tricks.length + ':' + cards.map(x => x.c).join() : '';
+  if (key === lastTrickKey) return;
+  lastTrickKey = key;
+  const cw = parseFloat(getComputedStyle(app).getPropertyValue('--cw')) || 60;
+  if (cards.length < shownTrick) shownTrick = 0;
+  box.innerHTML = '';
+  cards.forEach((x,i) => {
+    const e = cardEl(x.c), P = POS[x.p];
+    e.classList.add('tcard');
+    e.style.left = (P.x*cw)+'px'; e.style.top = (P.y*cw)+'px'; e.style.zIndex = i+1;
+    const fin = 'rotate('+P.r+'deg)';
+    if (i >= shownTrick){
+      e.style.transform = 'translate('+(P.dx*cw*1.6)+'px,'+(P.dy*cw*1.6)+'px) '+fin; e.style.opacity = '0.3';
+      requestAnimationFrame(() => requestAnimationFrame(() => { e.style.transform = fin; e.style.opacity = '1'; }));
+    } else e.style.transform = fin;
+    box.appendChild(e);
+  });
+  shownTrick = cards.length;
+}
+function renderHand(){
+  const G = S && S.G, box = $('#hand');
+  box.innerHTML = '';
+  if (!G) return;
+  const h = G.hands[0], n = h.length;
+  const cw = parseFloat(getComputedStyle(app).getPropertyValue('--cw')) || 60;
+  const W = box.clientWidth;
+  const step = n > 1 ? Math.min(cw*0.9, (W - cw)/(n-1)) : 0;
+  const start = (W - (cw + step*(n-1)))/2;
+  if (sel !== null && !h.includes(sel)) sel = null;
+  h.forEach((c,i) => {
+    const e = cardEl(c);
+    e.style.left = (start + i*step)+'px';
+    e.style.zIndex = i+1;
+    if (c === sel && h.indexOf(c) === i) e.classList.add('sel');
+    e.addEventListener('click', ev => { ev.stopPropagation(); onCard(c, e); });
+    box.appendChild(e);
+  });
+}
+function setMsg(t){ $('#msg').textContent = t || ''; }
+function banner(text){
+  const old = $('#banner'); if (old) old.remove();
+  const b = document.createElement('div'); b.id = 'banner'; b.textContent = text;
+  $('#table').appendChild(b);
+  setTimeout(() => b.remove(), 2500);
+}
+function bubble(p,text){
+  const b = document.createElement('div'); b.className = 'bubble'; b.textContent = text;
+  const ar = app.getBoundingClientRect();
+  let r;
+  if (p === 0) r = $('#me').getBoundingClientRect();
+  else r = $('#seat'+p+' .name').getBoundingClientRect();
+  app.appendChild(b);
+  const bw = b.offsetWidth;
+  let x = r.left - ar.left + r.width/2 - bw/2, y = r.top - ar.top + (p === 2 ? r.height + 34 : p === 0 ? -36 : r.height + 4);
+  if (p === 1) x = r.left - ar.left + 4;
+  if (p === 3) x = r.right - ar.left - bw - 4;
+  b.style.left = Math.max(4, Math.min(ar.width - bw - 4, x))+'px'; b.style.top = y+'px';
+  setTimeout(() => b.remove(), 2100);
+}
+
+// ---------- Ablauf ----------
+function schedule(fn,ms){ clearTimeout(timer); timer = setTimeout(() => { const o = $('#ov'); if (o && o.dataset.pause){ schedule(fn, 300); return; } timer = null; fn(); }, ms); }
+function step(){
+  clearTimeout(timer); timer = null;
+  save(); render();
+  const G = S && S.G; if (!G) return;
+  if (G.phase === 'vorbehalt'){
+    const p = nextDeclarer(G);
+    if (p === undefined){
+      resolveVorbehalt(G);
+      gameStartInfo(G);
+      save(); render();
+      schedule(step, 1500*sp());
+      return;
+    }
+    if (p === 0){ setMsg('Dein Vorbehalt?'); showVorbehalt(); return; }
+    setMsg(NAMES[p]+' überlegt …');
+    schedule(() => {
+      G.decl[p] = aiDeclare(G, p, level());
+      bubble(p, G.decl[p] === 'gesund' ? 'Gesund' : 'Vorbehalt!');
+      step();
+    }, 650*sp());
+    return;
+  }
+  if (G.phase === 'play'){
+    if (G.trick.length === 4){
+      const w = G.trick[winnerIdx(G.trick, G.type)].p;
+      setMsg((w === 0 ? 'Du bekommst' : NAMES[w]+' bekommt')+' den Stich ('+trickValue(G.trick)+' Augen)');
+      schedule(() => collect(w), 1250*sp());
+      return;
+    }
+    if (G.turn === 0){ setMsg(isTouch ? 'Du bist dran – Karte zweimal antippen' : 'Du bist dran'); return; }
+    setMsg(NAMES[G.turn]+' ist dran …');
+    schedule(() => aiMove(G.turn), 700*sp());
+    return;
+  }
+  if (G.phase === 'over'){
+    if (!G.recorded){
+      G.recorded = true;
+      S.match.games.push({pts:G.result.pts.slice(), label:gameLabel(G)});
+      save(); render();
+    }
+    setMsg('');
+    showResult();
+  }
+}
+function gameLabel(G){
+  if (G.solist >= 0) return TYPE_NAME[G.type]+' ('+NAMES[G.solist]+')';
+  if (G.hochzeit >= 0) return 'Hochzeit ('+NAMES[G.hochzeit]+(G.alone ? ', allein' : '')+')';
+  if (G.alone) return 'Stilles Solo';
+  return 'Normalspiel';
+}
+function gameStartInfo(G){
+  if (G.solist >= 0) banner((G.solist === 0 ? 'Du spielst' : NAMES[G.solist]+' spielt')+' ein '+TYPE_NAME[G.type]+'!');
+  else if (G.hochzeit >= 0) banner((G.hochzeit === 0 ? 'Du hast' : NAMES[G.hochzeit]+' hat')+' eine Hochzeit! Der erste Fehlstich entscheidet (max. 3 Stiche).');
+  else banner('Normalspiel – '+(G.party[0] === 're' ? 'du bist Re' : 'du bist Kontra'));
+}
+function aiMove(p){
+  const G = S.G;
+  if (!G || G.phase !== 'play' || G.turn !== p || G.trick.length >= 4) return;
+  const L = aiAnnounce(G, p, level());
+  if (L){ announce(G, p, L); bubble(p, annText(G.party[p], L)+'!'); }
+  playCard(G, p, aiPlay(G, p, level()));
+  step();
+}
+function collect(w){
+  const G = S.G;
+  const P = POS[w], cw = parseFloat(getComputedStyle(app).getPropertyValue('--cw')) || 60;
+  document.querySelectorAll('#trick .card').forEach(e => {
+    e.style.transform = 'translate('+(P.dx*cw*2.2)+'px,'+(P.dy*cw*2.2)+'px) scale(.6)';
+    e.style.opacity = '0';
+  });
+  schedule(() => {
+    const r = finishTrick(G);
+    shownTrick = 0;
+    if (r.event === 'partner') banner((r.winner === 0 ? 'Du bist' : NAMES[r.winner]+' ist')+' Partner von '+(G.hochzeit === 0 ? 'dir' : NAMES[G.hochzeit])+'!');
+    if (r.event === 'alone') banner('Kein Partner gefunden – '+(G.hochzeit === 0 ? 'du spielst' : NAMES[G.hochzeit]+' spielt')+' allein!');
+    step();
+  }, 380*sp());
+}
+function onCard(c,e){
+  const G = S && S.G;
+  if (!G || G.phase !== 'play' || G.turn !== 0 || G.trick.length >= 4 || timer){
+    if (isTouch){ sel = sel === c ? null : c; renderHand(); }
+    return;
+  }
+  const legal = legalCards(G.hands[0], G.trick, G.type);
+  if (!legal.includes(c)){
+    const s = suitOf(G.trick[0].c, G.type);
+    setMsg('Du musst bedienen: '+(s === 'T' ? 'Trumpf' : SUIT_NAME[s]));
+    e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake');
+    sel = null;
+    return;
+  }
+  if (isTouch && sel !== c){ sel = c; renderHand(); return; }
+  sel = null;
+  playCard(G, 0, c);
+  step();
+}
+$('#bAnn').addEventListener('click', () => {
+  const G = S && S.G; if (!G) return;
+  const L = nextAnnounce(G, 0); if (!L) return;
+  announce(G, 0, L);
+  bubble(0, annText(G.party[0], L)+'!');
+  save(); render();
+});
+
+// ---------- Dialoge ----------
+function overlay(html,cls,pause){
+  closeOverlay();
+  const o = document.createElement('div');
+  o.className = 'overlay' + (cls ? ' '+cls : ''); o.id = 'ov';
+  if (pause) o.dataset.pause = '1';
+  o.innerHTML = '<div class="panel">'+html+'</div>';
+  app.appendChild(o);
+  return o;
+}
+function closeOverlay(){ const o = $('#ov'); if (o) o.remove(); }
+
+function showStart(){
+  const st = S.settings;
+  const canResume = S.match && (S.G || S.match.games.length) && !(S.match.length && S.match.games.length >= S.match.length && (!S.G || S.G.recorded));
+  const seg = (name,opts,cur) => '<div class="seg" data-k="'+name+'">'+opts.map(([v,l]) => '<button data-v="'+v+'" class="'+(String(v) === String(cur) ? 'on' : '')+'">'+l+'</button>').join('')+'</div>';
+  const o = overlay(
+    '<div class="title">Doppelkopf</div><p>Du gegen drei Computer. Gespielt wird ohne Neunen, der Karo König ist höchster Trumpf.</p>'+
+    '<h3>Schwierigkeit der Computer</h3>'+seg('level', LEVELS.map((l,i) => [i,l]), st.level)+'<div class="hint" id="lvHint">'+LEVEL_HINT[st.level]+'</div>'+
+    '<h3>Partielänge</h3>'+seg('length', [[12,'12 Spiele'],[24,'24 Spiele'],[0,'Endlos']], st.length)+
+    '<h3>Tempo</h3>'+seg('tempo', [['normal','Normal'],['fast','Schnell']], st.tempo)+
+    '<div class="row" style="margin-top:14px">'+(canResume ? '<button id="oResume">Weiterspielen</button>' : '')+'<button class="primary" id="oNew">Neue Partie</button></div>'
+  );
+  o.querySelectorAll('.seg').forEach(sg => sg.addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    const k = sg.dataset.k, v = b.dataset.v;
+    st[k] = k === 'tempo' ? v : Number(v);
+    sg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    if (k === 'level') $('#lvHint').textContent = LEVEL_HINT[st.level];
+    if (k === 'tempo') save();
+  }));
+  $('#oNew').addEventListener('click', () => {
+    if (canResume && !confirm('Laufende Partie verwerfen und neu starten?')) return;
+    S.match = {games:[], length:st.length, dealer:3, level:st.level};
+    S.G = newGame(S.match.dealer);
+    shownTrick = 0; lastTrickKey = '';
+    closeOverlay(); step();
+  });
+  if (canResume) $('#oResume').addEventListener('click', () => { closeOverlay(); if (!S.G) nextGame(); else step(); });
+}
+function showVorbehalt(){
+  const G = S.G;
+  const prev = vorbehaltOrder(G).filter(p => p !== 0 && G.decl[p]).map(p => NAMES[p]+': '+(G.decl[p] === 'gesund' ? 'gesund' : 'Vorbehalt')).join(' · ');
+  const opts = declOptions(G, 0);
+  const label = {gesund:'Gesund', hochzeit:'Hochzeit', damen:'Damensolo', buben:'Bubensolo', fleischlos:'Fleischlos'};
+  const hint = opts[0] === 'hochzeit' ? '<p>Du hast beide Kreuz Damen: Hochzeit ansagen oder ein Solo spielen.</p>' : '';
+  const o = overlay('<h2>Dein Vorbehalt</h2>'+(prev ? '<p class="small">'+prev+'</p>' : '')+hint+
+    '<div class="row"><button class="primary" data-d="'+opts[0]+'">'+label[opts[0]]+'</button></div>'+
+    '<div class="row">'+opts.slice(1).map(d => '<button data-d="'+d+'">'+label[d]+'</button>').join('')+'</div>'+
+    '<p class="hint">Damensolo: nur Damen Trumpf · Bubensolo: nur Buben Trumpf · Fleischlos: kein Trumpf. Im Solo zählt alles dreifach.</p>', 'top');
+  o.querySelectorAll('button[data-d]').forEach(b => b.addEventListener('click', () => {
+    G.decl[0] = b.dataset.d;
+    closeOverlay();
+    bubble(0, b.dataset.d === 'gesund' ? 'Gesund' : 'Vorbehalt!');
+    step();
+  }));
+}
+function showResult(){
+  const G = S.G, r = G.result;
+  const names = s => [0,1,2,3].filter(p => G.party[p] === s).map(p => NAMES[p]).join(' & ');
+  const head = r.winner ? SIDE_NAME[r.winner]+' gewinnt!' : 'Keine Partei gewinnt';
+  const youWon = r.pts[0] > 0;
+  const items = r.items.map(([t,v]) => '<li>'+t+': +'+v+'</li>').join('');
+  const extras = r.extras.map(e => '<li>'+e.text+' – '+SIDE_NAME[e.side]+'</li>').join('');
+  const annList = ['re','kontra'].filter(s => G.ann[s]).map(s => SIDE_NAME[s]+': '+[1,2,3,4,5].filter(l => l <= G.ann[s]).map(l => annText(s,l)).join(', ')).join(' · ');
+  const tot = totals();
+  const m = S.match, over = m.length && m.games.length >= m.length;
+  let html = '<h2>'+head+' '+(youWon ? '🎉' : '')+'</h2>'+
+    '<p><b>'+gameLabel(G)+'</b></p>'+
+    '<p><span class="tag re">Re</span> '+names('re')+': <b>'+r.aug.re+'</b> Augen<br><span class="tag kontra">Kontra</span> '+names('kontra')+': <b>'+r.aug.kontra+'</b> Augen</p>'+
+    (annList ? '<p class="small">Ansagen – '+annList+'</p>' : '')+
+    (items ? '<h3>Spielpunkte ('+r.game+')</h3><ul class="res">'+items+'</ul>' : '')+
+    (extras ? '<h3>Sonderpunkte</h3><ul class="res">'+extras+'</ul>' : '')+
+    (r.mult > 1 ? '<p>Re/Kontra angesagt: ×'+r.mult+'</p>' : '')+
+    (r.solo ? '<p>Solo: Der Alleinspieler erhält dreifach.</p>' : '')+
+    '<table class="sc"><tr><th></th>'+NAMES.map(n => '<th>'+n+'</th>').join('')+'</tr>'+
+    '<tr><td>Dieses Spiel</td>'+r.pts.map(x => '<td class="'+(x > 0 ? 'pos' : x < 0 ? 'neg' : '')+'">'+fmt(x)+'</td>').join('')+'</tr>'+
+    '<tr class="sum"><td>Gesamt</td>'+tot.map(x => '<td>'+fmt(x)+'</td>').join('')+'</tr></table>';
+  if (over){
+    const rank = [0,1,2,3].sort((a,b) => tot[b] - tot[a]);
+    html += '<h3>Partie beendet!</h3><p>'+rank.map((p,i) => (i+1)+'. '+NAMES[p]+' ('+fmt(tot[p])+')').join('<br>')+'</p>'+
+      '<div class="row"><button id="oList">Liste</button><button class="primary" id="oNew">Neue Partie</button></div>';
+  } else html += '<div class="row" style="margin-top:12px"><button id="oList">Liste</button><button class="primary" id="oNext">Nächstes Spiel</button></div>';
+  overlay(html);
+  $('#oList').addEventListener('click', () => showList(true));
+  if (over) $('#oNew').addEventListener('click', () => { S.G = null; S.match = null; save(); showStart(); });
+  else $('#oNext').addEventListener('click', () => { closeOverlay(); nextGame(); });
+}
+function nextGame(){
+  S.match.dealer = (S.match.dealer + 1) % 4;
+  S.G = newGame(S.match.dealer);
+  shownTrick = 0; lastTrickKey = '';
+  step();
+}
+function showList(fromResult){
+  if (!S.match){ overlay('<h2>Liste</h2><p>Noch keine Partie.</p><div class="row"><button id="oBack">Zurück</button></div>'); $('#oBack').onclick = closeOverlay; return; }
+  const run = [0,0,0,0];
+  const rows = S.match.games.map((g,i) => { g.pts.forEach((x,j) => run[j] += x);
+    return '<tr><td>'+(i+1)+'. <span class="small">'+g.label+'</span></td>'+g.pts.map(x => '<td class="'+(x > 0 ? 'pos' : x < 0 ? 'neg' : '')+'">'+fmt(x)+'</td>').join('')+'</tr>'; }).join('');
+  overlay('<h2>Punkteliste</h2><table class="sc"><tr><th>Spiel</th>'+NAMES.map(n => '<th>'+n+'</th>').join('')+'</tr>'+rows+
+    '<tr class="sum"><td>Gesamt</td>'+run.map(x => '<td>'+fmt(x)+'</td>').join('')+'</tr></table>'+
+    '<div class="row" style="margin-top:12px"><button class="primary" id="oBack">Zurück</button></div>', '', !fromResult);
+  $('#oBack').addEventListener('click', () => { if (fromResult) showResult(); else closeOverlay(); });
+}
+function showTrumps(){
+  const G = S && S.G;
+  const t = G && G.phase !== 'vorbehalt' ? G.type : 'normal';
+  const list = TRUMPS[t].slice().reverse();
+  const fehl = t === 'normal' ? 'As · Zehn · König' : t === 'damen' ? 'As · Zehn · König · Bube' : t === 'buben' ? 'As · Zehn · König · Dame' : 'As · Zehn · König · Dame · Bube';
+  const suits = t === 'normal' ? 'Kreuz, Pik, Herz' : 'Kreuz, Pik, Herz, Karo';
+  const cards = list.map((c,i) => '<div class="tc"><em>'+(i+1)+'</em><div class="card'+(c[0] === 'H' || c[0] === 'D' ? ' red' : '')+'">'+cardHTML(c)+'</div></div>').join('');
+  const o = overlay('<h2>Trümpfe – '+TYPE_NAME[t]+'</h2>'+
+    (list.length ? '<p class="small">Höchster zuerst. Bei zwei gleichen Karten sticht die zuerst gespielte.</p><div class="trumps">'+cards+'</div>' : '<p>Kein Trumpf – jede Farbe für sich.</p>')+
+    '<h3>Fehlfarben ('+suits+')</h3><p>'+fehl+'</p>'+
+    '<h3>Kartenwerte</h3><p>As 11 · Zehn 10 · König 4 · Dame 3 · Bube 2 (zusammen 240 Augen)</p>'+
+    '<h3>Wertung</h3><p>Re gewinnt ab 121 Augen. Je 1 Punkt für gewonnen, keine 90, 60, 30, schwarz, dazu +1 je angesagter Absage. Re/Kontra verdoppeln. Sonderpunkte: Doppelkopf (Stich ≥ 40 Augen), Fuchs gefangen, Karlchen (Kreuz Bube macht den letzten Stich), gegen die Alten.</p>'+
+    '<p class="small">Trumpf und Fehl müssen bedient werden.</p>'+
+    '<div class="row" style="margin-top:10px"><button class="primary" id="oBack">Schließen</button></div>', '', true);
+  $('#oBack').addEventListener('click', closeOverlay);
+  o.addEventListener('click', e => { if (e.target === o) closeOverlay(); });
+}
+function showMenu(){
+  const o = overlay('<h2>Menü</h2>'+
+    '<div class="row"><button class="primary" id="mBack">Weiterspielen</button></div>'+
+    '<div class="row"><button id="mList">Punkteliste</button><button id="mTr">Trümpfe & Regeln</button></div>'+
+    '<div class="row"><button id="mTempo">Tempo: '+(S.settings.tempo === 'fast' ? 'Schnell' : 'Normal')+'</button></div>'+
+    '<div class="row"><button class="danger" id="mNew">Neue Partie …</button></div>', '', true);
+  $('#mBack').onclick = () => { closeOverlay(); resume(); };
+  $('#mList').onclick = () => showList(false);
+  $('#mTr').onclick = showTrumps;
+  $('#mTempo').onclick = () => { S.settings.tempo = S.settings.tempo === 'fast' ? 'normal' : 'fast'; save(); showMenu(); };
+  $('#mNew').onclick = () => showStart();
+  o.addEventListener('click', e => { if (e.target === o){ closeOverlay(); resume(); } });
+}
+// nach dem Schließen eines Dialogs ggf. offenen Dialog des Spiels wieder zeigen
+function resume(){
+  const G = S.G; if (!G){ showStart(); return; }
+  if (G.phase === 'vorbehalt' && nextDeclarer(G) === 0) showVorbehalt();
+  else if (G.phase === 'over') showResult();
+}
+$('#bMenu').addEventListener('click', showMenu);
+$('#bTrumpf').addEventListener('click', () => { showTrumps(); $('#oBack').onclick = () => { closeOverlay(); resume(); }; });
+$('#bListe').addEventListener('click', () => { showList(false); $('#oBack').onclick = () => { closeOverlay(); resume(); }; });
+$('#hand').addEventListener('click', () => { if (sel){ sel = null; renderHand(); } });
+
+// ---------- Start ----------
+S = load() || {v:1, settings:Object.assign({}, DEFAULT_SETTINGS), match:null, G:null};
+layout();
+const testHash = location.hash.slice(1);
+if (testHash === 'test'){ S.match = {games:[], length:12, dealer:3, level:S.settings.level}; S.G = newGame(3); step(); }
+else if (S.G){ step(); if (!$('#ov')) showMenu(); }
+else showStart();
+</script>
+</body>
+</html>
