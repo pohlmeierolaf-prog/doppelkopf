@@ -62,10 +62,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #actions{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 12px;min-height:42px;z-index:2}
 #me{display:flex;align-items:center;gap:6px;font-size:13px}
 #hand{position:relative;height:calc(var(--cw)*1.45 + 34px);margin:0 8px;margin-bottom:max(8px,env(safe-area-inset-bottom));z-index:3}
-.card{position:absolute;width:var(--cw);height:calc(var(--cw)*1.45);border-radius:calc(var(--cw)*.1);overflow:hidden;color:#151515;font-family:Georgia,"Times New Roman",serif;
- background:linear-gradient(155deg,#fffef9 0%,#fbf5e6 55%,#eee2c5 100%);box-shadow:0 2px 6px #000a,inset 0 0 0 1px #0002}
-.card::before{content:"";position:absolute;inset:4.5%;border:1px solid #0000001c;border-radius:calc(var(--cw)*.07);pointer-events:none}
-.card.red{color:#c0142c}
+.card{position:absolute;width:var(--cw);height:calc(var(--cw)*1.45);border-radius:calc(var(--cw)*.1);overflow:hidden;color:#151515;font-family:"Times New Roman",Georgia,serif;
+ background:linear-gradient(160deg,#ffffff 0%,#fbfaf6 70%,#efece4 100%);box-shadow:0 2px 6px #000a,inset 0 0 0 1px #0003}
+.card.red{color:#c8102e}
 #hand .card{transition:top .14s,left .2s,box-shadow .14s;cursor:pointer;transform-origin:50% 170%}
 #hand .card.sel{box-shadow:0 0 0 3px var(--gold),0 6px 14px #000c}
 @media (hover:hover){#hand .card:hover{margin-top:-10px}}
@@ -75,11 +74,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .ix i{display:block;font-style:normal;font-size:.8em;margin-top:1px}
 .ix.tl{top:4%;left:5%}.ix.br{bottom:4%;right:5%;transform:rotate(180deg)}
 .mid{position:absolute;inset:17% 15%;display:flex;align-items:center;justify-content:center}
-.medal{width:86%;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:calc(var(--cw)*.46);
- background:radial-gradient(circle,#fffefa 45%,#f3e6c4);box-shadow:0 0 0 1.5px #c9a23f,0 0 0 3px #fffaf0,0 0 0 4px #c9a23f88}
-.mid.ten{display:grid;grid-template-columns:1fr 1fr;font-size:calc(var(--cw)*.17);line-height:1;justify-items:center;align-items:center;inset:18% 24%}
-.mid.fc{inset:14% 12%}
-.mid.fc svg{width:100%;height:100%;display:block}
+.mid.ace{font-size:calc(var(--cw)*.78);line-height:1}
+.mid.pips{inset:15% 21%}
+.mid.fc{inset:14% 13%}
+.mid.pips svg,.mid.fc svg{width:100%;height:100%;display:block;overflow:visible}
 .tcard{transition:transform .35s cubic-bezier(.2,.8,.3,1.2),opacity .35s ease,box-shadow .25s}
 .card.win{box-shadow:0 0 0 3px var(--gold),0 0 20px 6px #f0c14fcc}
 .overlay{position:absolute;inset:0;background:radial-gradient(#0007,#000c);display:flex;align-items:center;justify-content:center;z-index:10;padding:12px}
@@ -702,46 +700,64 @@ function sp(){ return S.settings.tempo === 'fast' ? 0.45 : 1; }
 function level(){ return S.match ? S.match.level : S.settings.level; }
 
 // ---------- Karten zeichnen ----------
-const ROBE = {C:'#2d5d8a', S:'#34343f', H:'#b5172f', D:'#cf5a26'};
-const HAIR = {C:'#8c8c8c', S:'#3b2416', H:'#7a3b1c', D:'#c48a3a'};
+// Klassisches französisches Blatt (angelehnt an das Berliner Bild): Rot, Blau, Gelb, Schwarz
+const CR = {r:'#c8102e', b:'#1f4e9c', y:'#f2c230', k:'#1a1a1a'};
+const ROBES = {C:['b','r'], S:['r','b'], H:['b','y'], D:['r','b']};
+const HAIR = {C:'#2a2a2a', S:'#6b3a1e', H:'#c48a3a', D:'#8c8c8c'};
 function figure(r,su){
-  const m = ROBE[su], h = HAIR[su], gold = '#e9c46a';
-  let back = '', top = '';
+  const L = CR[ROBES[su][0]], R = CR[ROBES[su][1]], Y = CR.y, K = CR.k, h = HAIR[su];
+  let back = '', top = '', hand = '';
   if (r === 'K'){
-    back = '<path d="M14.6 10 Q14 15 15.6 17 L15.6 10Z M25.4 10 Q26 15 24.4 17 L24.4 10Z" fill="'+h+'"/>';
-    top = '<path d="M15 14 Q15.4 20.5 20 21.5 Q24.6 20.5 25 14 Q23 17.6 20 17.6 Q17 17.6 15 14Z" fill="'+h+'"/>'+
-      '<path d="M14 7.5 L14.4 2 L17 5 L20 1 L23 5 L25.6 2 L26 7.5Z" fill="'+gold+'" stroke="#a77b1f" stroke-width=".4"/><circle cx="20" cy="5.3" r=".9" fill="#c0142c"/>'+
-      '<path d="M29 13 L29.6 30 L30.8 30 L30.2 13Z" fill="#8a5a2b"/><circle cx="29.9" cy="12" r="1.6" fill="'+gold+'"/>';
+    back = '<path d="M13.8 9 Q13 16 15 18 L15 9Z M26.2 9 Q27 16 25 18 L25 9Z" fill="'+h+'"/>';
+    top = '<path d="M14.6 14.5 Q15 21.5 20 22.5 Q25 21.5 25.4 14.5 Q23 18.4 20 18.4 Q17 18.4 14.6 14.5Z" fill="'+h+'"/>'+
+      '<path d="M13.6 8 L13.6 2.5 L16.4 5 L18.2 1.6 L20 4.4 L21.8 1.6 L23.6 5 L26.4 2.5 L26.4 8Z" fill="'+Y+'" stroke="'+K+'" stroke-width=".45"/>'+
+      '<rect x="13.6" y="6.6" width="12.8" height="1.6" fill="'+CR.r+'" stroke="'+K+'" stroke-width=".3"/>';
+    hand = '<path d="M30 30 L30.6 9" stroke="'+K+'" stroke-width="1.1"/><path d="M28 12.5 L33.2 12.5" stroke="'+K+'" stroke-width="1"/>';
   } else if (r === 'Q'){
-    back = '<path d="M14.6 12 Q13.8 5 20 5 Q26.2 5 25.4 12 L27.2 20 Q24 18 24.6 12 Q20 8.6 15.4 12 Q16 18 12.8 20Z" fill="'+h+'"/>';
-    top = '<path d="M15.6 7 L17 3.8 L18.5 5.8 L20 2.6 L21.5 5.8 L23 3.8 L24.4 7Z" fill="'+gold+'" stroke="#a77b1f" stroke-width=".35"/>'+
-      '<path d="M26 26 L27.5 21.5" stroke="#3d7a3d" stroke-width=".7"/><circle cx="27.6" cy="21" r="2" fill="#e05a72"/><circle cx="27.6" cy="21" r=".8" fill="'+gold+'"/>';
+    back = '<path d="M14 13 Q13 4.5 20 4.5 Q27 4.5 26 13 L28 21 Q24.5 19 25 13 Q20 9 15 13 Q15.5 19 12 21Z" fill="'+h+'"/>';
+    top = '<path d="M15.4 6.8 L16.8 3.4 L18.4 5.4 L20 2.4 L21.6 5.4 L23.2 3.4 L24.6 6.8Z" fill="'+Y+'" stroke="'+K+'" stroke-width=".4"/>';
+    hand = '<path d="M28.6 29 L29.6 21" stroke="#2f6b2f" stroke-width=".8"/><circle cx="29.7" cy="20" r="2.1" fill="'+CR.r+'" stroke="'+K+'" stroke-width=".35"/><circle cx="29.7" cy="20" r=".7" fill="'+Y+'"/>';
   } else {
-    back = '<path d="M14.6 10 Q14 15 15.6 16 L15.6 10Z M25.4 10 Q26 15 24.4 16 L24.4 10Z" fill="'+h+'"/>';
-    top = '<path d="M13.6 9.5 Q13.8 3.6 20 3.6 Q26.6 3.6 26.6 9.5 Q20 7.4 13.6 9.5Z" fill="'+m+'"/><path d="M24.5 6 Q31 0.5 35.5 1.8 Q30.5 3.6 27 8.4Z" fill="'+gold+'"/>'+
-      '<path d="M9.5 13 L10 30 L11.2 30 L10.7 13Z" fill="#8a5a2b"/><path d="M8.4 13.5 L10.1 9.5 L11.8 13.5Z" fill="#cfcfcf"/>';
+    back = '<path d="M14.6 10 Q14 15.5 15.6 16.5 L15.6 10Z M25.4 10 Q26 15.5 24.4 16.5 L24.4 10Z" fill="'+h+'"/>';
+    top = '<path d="M13 9.6 Q13 3.4 20 3.4 Q27.2 3.4 27.2 9.6 Q20 7.4 13 9.6Z" fill="'+R+'" stroke="'+K+'" stroke-width=".45"/>'+
+      '<path d="M13 9.6 Q20 7.4 27.2 9.6 L27.2 8.4 Q20 6.2 13 8.4Z" fill="'+Y+'"/><path d="M24.4 5.6 Q30.6 .6 35.4 1.6 Q30.4 3.4 27 8Z" fill="'+Y+'" stroke="'+K+'" stroke-width=".35"/>';
+    hand = '<path d="M9.4 30 L10.2 10.5" stroke="'+K+'" stroke-width="1"/><path d="M8 13.8 L10.4 8.2 L12.2 13.8Z" fill="#d9d9d9" stroke="'+K+'" stroke-width=".4"/>';
   }
   return back+
-    '<path d="M6 30 L8 21.5 Q20 16 32 21.5 L34 30Z" fill="'+m+'"/>'+
-    '<path d="M8 21.5 Q20 16 32 21.5 L31.4 23.6 Q20 18.6 8.6 23.6Z" fill="'+gold+'"/><rect x="18.6" y="19.4" width="2.8" height="10.6" fill="'+gold+'"/>'+
-    '<ellipse cx="20" cy="12.5" rx="5" ry="6" fill="#f3d2b0"/>'+
-    '<circle cx="18" cy="12" r=".65" fill="#2a1a10"/><circle cx="22" cy="12" r=".65" fill="#2a1a10"/>'+
-    '<path d="M18.7 15.4 Q20 16.2 21.3 15.4" stroke="#a0463a" stroke-width=".6" fill="none"/>'+top;
+    // Gewand: zweifarbig, gelbe Borten, schwarze Musterung
+    '<path d="M4 30 L6.4 21 Q12 17.6 20 17.6 L20 30Z" fill="'+L+'" stroke="'+K+'" stroke-width=".5"/>'+
+    '<path d="M36 30 L33.6 21 Q28 17.6 20 17.6 L20 30Z" fill="'+R+'" stroke="'+K+'" stroke-width=".5"/>'+
+    '<path d="M6.4 21 Q12 17.6 20 17.6 Q28 17.6 33.6 21 L32.8 23.4 Q20 18.8 7.2 23.4Z" fill="'+Y+'" stroke="'+K+'" stroke-width=".4"/>'+
+    '<path d="M18.4 19 L21.6 19 L21.6 30 L18.4 30Z" fill="'+Y+'" stroke="'+K+'" stroke-width=".35"/>'+
+    '<path d="M8 26 l2 -1.6 l2 1.6 l2 -1.6 l2 1.6 M24 26 l2 -1.6 l2 1.6 l2 -1.6 l2 1.6" stroke="'+K+'" stroke-width=".45" fill="none"/>'+
+    '<circle cx="20" cy="21.6" r=".6" fill="'+K+'"/><circle cx="20" cy="24.4" r=".6" fill="'+K+'"/><circle cx="20" cy="27.2" r=".6" fill="'+K+'"/>'+
+    '<ellipse cx="20" cy="12.6" rx="5.1" ry="6.1" fill="#f6dcc0" stroke="'+K+'" stroke-width=".4"/>'+
+    '<path d="M17.2 11.3 h1.6 M21.2 11.3 h1.6" stroke="'+K+'" stroke-width=".45"/>'+
+    '<circle cx="18" cy="12.4" r=".55" fill="'+K+'"/><circle cx="22" cy="12.4" r=".55" fill="'+K+'"/>'+
+    '<path d="M20 12.8 L19.4 14.6 L20.4 14.6" stroke="'+K+'" stroke-width=".35" fill="none"/>'+
+    '<path d="M18.7 16 Q20 16.7 21.3 16" stroke="'+CR.r+'" stroke-width=".6" fill="none"/>'+top+hand;
 }
 function faceSVG(r,su){
-  const f = figure(r,su), col = (su === 'H' || su === 'D') ? '#c0142c' : '#151515', sym = SUIT_SYM[su];
-  return '<svg viewBox="0 0 40 60"><rect x=".6" y=".6" width="38.8" height="58.8" rx="3" fill="#fff6dc" stroke="#c9a23f" stroke-width="1"/>'+
+  const f = figure(r,su), red = su === 'H' || su === 'D', col = red ? CR.r : CR.k, sym = SUIT_SYM[su];
+  return '<svg viewBox="0 0 40 60"><rect x=".5" y=".5" width="39" height="59" fill="#fff" stroke="'+CR.k+'" stroke-width=".7"/>'+
     '<g>'+f+'</g><g transform="rotate(180 20 30)">'+f+'</g>'+
-    '<path d="M1 33 L39 27" stroke="#c9a23f" stroke-width=".8"/>'+
-    '<text x="4" y="10" font-size="7" fill="'+col+'">'+sym+'</text><text x="36" y="50" font-size="7" fill="'+col+'" transform="rotate(180 34 48)">'+sym+'</text></svg>';
+    '<path d="M.5 30 H39.5" stroke="'+CR.k+'" stroke-width=".6"/>'+
+    '<text x="4.4" y="9.4" font-size="7.5" fill="'+col+'">'+sym+'</text>'+
+    '<text x="4.4" y="9.4" font-size="7.5" fill="'+col+'" transform="rotate(180 20 30)">'+sym+'</text></svg>';
+}
+// Zehn: klassische Anordnung, untere Hälfte gedreht
+const TEN_PIPS = [[11,7],[29,7],[20,14.6],[11,22.3],[29,22.3],[11,37.7],[29,37.7],[20,45.4],[11,53],[29,53]];
+function tenSVG(su){
+  const sym = SUIT_SYM[su];
+  return '<svg viewBox="0 0 40 60">'+TEN_PIPS.map(([x,y]) => '<text x="'+x+'" y="'+y+'" font-size="11" text-anchor="middle" dominant-baseline="central" fill="currentColor"'+(y > 30 ? ' transform="rotate(180 '+x+' '+y+')"' : '')+'>'+sym+'&#xFE0E;</text>').join('')+'</svg>';
 }
 function cardHTML(c){
   const sym = SUIT_SYM[c[0]], lab = RANK_LABEL[c[1]], r = c[1];
   let mid;
-  if (r === 'A') mid = '<div class="mid"><div class="medal">'+sym+'</div></div>';
-  else if (r === 'T') mid = '<div class="mid ten">'+Array(10).fill('<span>'+sym+'</span>').join('')+'</div>';
+  if (r === 'A') mid = '<div class="mid ace">'+sym+'&#xFE0E;</div>';
+  else if (r === 'T') mid = '<div class="mid pips">'+tenSVG(c[0])+'</div>';
   else mid = '<div class="mid fc">'+faceSVG(r, c[0])+'</div>';
-  return '<span class="ix tl">'+lab+'<i>'+sym+'</i></span>'+mid+'<span class="ix br">'+lab+'<i>'+sym+'</i></span>';
+  return '<span class="ix tl">'+lab+'<i>'+sym+'&#xFE0E;</i></span>'+mid+'<span class="ix br">'+lab+'<i>'+sym+'&#xFE0E;</i></span>';
 }
 // Porträts der Mitspieler (per Code gezeichnet)
 const AVATAR = {
