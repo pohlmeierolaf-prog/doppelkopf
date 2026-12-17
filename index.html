@@ -159,7 +159,10 @@ function legalCards(hand,trick,t){
   if (!trick.length) return uniq(hand);
   const ls = suitOf(trick[0].c, t);
   const f = hand.filter(c => suitOf(c,t) === ls);
-  return uniq(f.length ? f : hand);
+  if (f.length) return uniq(f);
+  // Hausregel: Fehl darf nicht abgeworfen werden – wer Fehl nicht bedienen kann, muss stechen
+  if (ls !== 'T'){ const tr = hand.filter(c => isTrump(c,t)); if (tr.length) return uniq(tr); }
+  return uniq(hand);
 }
 function makeDeck(){ const d = []; for (const s of SUITS) for (const r of 'ATKQJ') d.push(s+r, s+r); return d; }
 function secureRandom(){ try { const u = new Uint32Array(1); crypto.getRandomValues(u); return u[0] / 4294967296; } catch(e){ return Math.random(); } }
@@ -230,7 +233,7 @@ function playCard(G,p,c){
   if (G.phase !== 'play' || G.turn !== p || i < 0 || G.trick.length >= 4) throw new Error('Zug nicht erlaubt');
   if (!legalCards(h, G.trick, G.type).includes(c)) throw new Error('Karte nicht erlaubt');
   h.splice(i, 1);
-  if (G.trick.length){ const ls = suitOf(G.trick[0].c, G.type); if (suitOf(c, G.type) !== ls) G.voids[p][ls] = true; }
+  if (G.trick.length){ const ls = suitOf(G.trick[0].c, G.type), cs = suitOf(c, G.type); if (cs !== ls){ G.voids[p][ls] = true; if (cs !== 'T') G.voids[p].T = true; } }
   G.trick.push({p, c});
   G.turn = (p+1)%4;
 }
@@ -911,7 +914,8 @@ function onCard(c,e){
   const legal = legalCards(G.hands[0], G.trick, G.type);
   if (!legal.includes(c)){
     const s = suitOf(G.trick[0].c, G.type);
-    setMsg('Du musst bedienen: '+(s === 'T' ? 'Trumpf' : SUIT_NAME[s]));
+    const canFollow = G.hands[0].some(x => suitOf(x, G.type) === s);
+    setMsg(canFollow ? 'Du musst bedienen: '+(s === 'T' ? 'Trumpf' : SUIT_NAME[s]) : 'Du kannst '+SUIT_NAME[s]+' nicht bedienen – du musst stechen (Trumpf)');
     e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake');
     sel = null;
     return;
@@ -1045,7 +1049,7 @@ function showTrumps(){
     '<h3>Fehlfarben ('+suits+')</h3><p>'+fehl+'</p>'+
     '<h3>Kartenwerte</h3><p>As 11 · Zehn 10 · König 4 · Dame 3 · Bube 2 (zusammen 240 Augen)</p>'+
     '<h3>Wertung</h3><p>Re gewinnt ab 121 Augen. Je 1 Punkt für gewonnen, keine 90, 60, 30, schwarz, dazu +1 je angesagter Absage. Re/Kontra verdoppeln. Sonderpunkte: Doppelkopf (Stich ≥ 40 Augen), Fuchs gefangen, Karlchen (Kreuz Bube macht den letzten Stich), gegen die Alten.</p>'+
-    '<p class="small">Trumpf und Fehl müssen bedient werden.</p>'+
+    '<p class="small">Trumpf und Fehl müssen bedient werden. Wer Fehl nicht bedienen kann, muss stechen – Fehl abwerfen ist nicht erlaubt.</p>'+
     '<div class="row" style="margin-top:10px"><button class="primary" id="oBack">Schließen</button></div>', '', true);
   $('#oBack').addEventListener('click', closeOverlay);
   o.addEventListener('click', e => { if (e.target === o) closeOverlay(); });

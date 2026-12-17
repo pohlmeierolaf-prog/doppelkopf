@@ -12,6 +12,7 @@ Doppelkopf im Browser: Du spielst gegen drei Computer. Alles steckt in einer ein
 - 40 Karten (ohne Neunen), 10 pro Spieler, 240 Augen. As 11, Zehn 10, König 4, Dame 3, Bube 2.
 - Trümpfe: Karo König, Kreuz/Pik/Herz/Karo Dame, Kreuz/Pik/Herz/Karo Bube, Karo As (Fuchs), Karo Zehn.
   Fehl: As, Zehn, König. Bei zwei gleichen Karten sticht die erste. Trumpf und Fehl bedienen.
+  Wer Fehl nicht bedienen kann, muss stechen (Fehl abwerfen ist nicht erlaubt).
 - Re = Spieler mit Kreuz Dame („die Alten“). Re gewinnt ab 121 Augen.
 - **Hochzeit:** Wer beide Kreuz Damen hat, sagt Hochzeit an. Der erste Fehlstich eines anderen Spielers (innerhalb
   der ersten 3 Stiche) macht ihn zum Partner, sonst spielt der Hochzeiter allein (Wertung wie ein Solo).
