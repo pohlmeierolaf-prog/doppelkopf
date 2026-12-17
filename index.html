@@ -181,7 +181,7 @@ function newGame(dealer,rng){
     hands:[0,1,2,3].map(i => sortHand(d.slice(i*10, i*10+10), 'normal')),
     decl:[null,null,null,null], solist:-1, hochzeit:-1, partner:-1, clarify:-1, alone:false,
     party:['kontra','kontra','kontra','kontra'], ann:{re:0,kontra:0}, annBy:[0,0,0,0], annLog:[],
-    trick:[], tricks:[], turn:(dealer+1)%4, voids:[{},{},{},{}], result:null, recorded:false
+    trick:[], tricks:[], turn:(dealer+1)%4, voids:[{},{},{},{}], result:null, recorded:false, bock:false
   };
 }
 function vorbehaltOrder(G){ return [1,2,3,4].map(i => (G.dealer+i)%4); }
@@ -209,11 +209,12 @@ function resolveVorbehalt(G){
 function lonePlayer(G){ if (G.solist >= 0) return G.solist; if (G.alone) return G.hochzeit; return -1; }
 
 // ---------- Ansagen ----------
-// Re/Kontra bis zur 2. eigenen Karte (mind. 9 Karten auf der Hand), jede weitere Absage einen Stich später.
+// Nur Ansage auf Sieg: Re/Kontra bis zur 2. eigenen Karte (mind. 9 Karten auf der Hand), +1 Punkt für die Gewinner.
 // Bei Hochzeit zählt alles ab dem Klärungsstich.
 function annOffset(G){ if (G.hochzeit >= 0) return G.clarify < 0 ? null : G.clarify; return 0; }
 function canAnnounce(G,p,level){
-  if (G.phase !== 'play' || level < 1 || level > 5) return false;
+  if (G.phase !== 'play' || level !== 1) return false;   // nur Ansage auf Sieg (Re/Kontra)
+  if (lonePlayer(G) >= 0) return false;                  // keine Ansagen im Solo
   const off = annOffset(G); if (off === null) return false;
   if (G.ann[G.party[p]] >= level) return false;
   return G.hands[p].length >= 10 - level - off;
@@ -274,10 +275,13 @@ function scoreGame(G){
     if (aug[lo] < 60) items.push(['keine 60', 1]);
     if (aug[lo] < 30) items.push(['keine 30', 1]);
     if (tr[lo] === 0) items.push(['schwarz', 1]);
+    for (const s of ['re','kontra']) if (L[s] >= 1) items.push([SIDE_NAME[s]+' angesagt', 1]);
     for (const s of ['re','kontra']) for (let l = 2; l <= L[s]; l++) items.push([SIDE_NAME[s]+' sagte „'+LEVEL_NAME[l]+'“', 1]);
   }
-  const game = items.reduce((a,x) => a + x[1], 0);
   const solo = lonePlayer(G) >= 0;
+  // Solo (auch Hochzeit ohne Partner): fest ±5 je Gegner, Solist ±15
+  if (solo && winner){ items.length = 0; items.push([winner === 're' ? 'Solo gewonnen' : 'Solo verloren', 5]); }
+  const game = items.reduce((a,x) => a + x[1], 0);
   const extras = [];
   if (G.type === 'normal' && !solo){
     G.tricks.forEach((t,i) => {
@@ -289,10 +293,13 @@ function scoreGame(G){
     if (winner === 'kontra') extras.push({side:'kontra', text:'Gegen die Alten'});
   }
   const exRe = extras.filter(e => e.side === 're').length, exKo = extras.length - exRe;
-  const mult = (L.re >= 1 ? 2 : 1) * (L.kontra >= 1 ? 2 : 1);
+  // Ansagen zählen +1 (oben), keine Verdopplung. Bockspiel zählt doppelt.
+  const mult = G.bock ? 2 : 1;
   const V = ((winner === 're' ? game : winner === 'kontra' ? -game : 0) + exRe - exKo) * mult;
   const pts = G.party.map(s => s === 're' ? (solo ? 3*V : V) : -V);
-  return {aug, tr, winner, items, game, extras, exRe, exKo, mult, V, pts, solo};
+  // Bockrunde, wenn der Verlierer keine Augen geholt hat (schließt „schwarz“ ein)
+  const bockTrigger = !!winner && aug[other(winner)] === 0;
+  return {aug, tr, winner, items, game, extras, exRe, exKo, mult, V, pts, solo, bockTrigger};
 }
 
 // ---------- Wissen eines Spielers über die Parteien ----------
@@ -513,7 +520,7 @@ function handStrength(G,p){
   if (t === 'normal') for (const su of ['C','S','H']) if (!h.some(c => c[0] === su && !isTrump(c,t))) s += 0.8;
   return s;
 }
-let ANN_T = {re:12, kontra:14, k90:17};
+let ANN_T = {re:11, kontra:13};
 function aiAnnounce(G,p,lvl,rng){
   rng = rng || Math.random;
   if (lvl < 2) return 0;
@@ -521,9 +528,7 @@ function aiAnnounce(G,p,lvl,rng){
   if (lvl === 2){
     if (G.type !== 'normal' || G.tricks.length > 2) return 0;
     const s = handStrength(G,p), side = G.party[p];
-    if (L === 1 && s >= ANN_T[side]) return 1;
-    if (L === 2 && G.ann[side] >= 1 && s >= ANN_T.k90) return 2;
-    return 0;
+    return L === 1 && s >= ANN_T[side] ? 1 : 0;
   }
   return mcAnnounce(G,p,L,rng);
 }
@@ -543,8 +548,7 @@ function mcAnnounce(G,p,L,rng){
     if (it >= 16 && now() - t0 > MC_BUDGET) break;
   }
   if (n < 8) return 0;
-  const need = L === 1 ? 0.68 : 0.8;
-  return (winN/n >= need && withA/n > without/n + 0.1) ? L : 0;
+  return (winN/n >= 0.62 && withA/n > without/n + 0.05) ? L : 0;
 }
 // Vorbehalt (Gesund / Hochzeit / Solo)
 function aiDeclare(G,p,lvl,rng){
@@ -623,7 +627,7 @@ function validGame(G){
     if (G.phase !== 'over' && G.tricks.length === 10) return false;
     all.push(...G.trick.map(x => x.c));
     if (all.sort().join() !== makeDeck().sort().join()) return false;
-    G.alone = G.alone === true; G.recorded = G.recorded === true;
+    G.alone = G.alone === true; G.recorded = G.recorded === true; G.bock = G.bock === true;
     G.result = G.phase === 'over' ? scoreGame(G) : null;
     return true;
   } catch(e){ return false; }
@@ -663,7 +667,7 @@ function load(){
     if (m && typeof m === 'object' && Array.isArray(m.games) && m.games.length < 10000 &&
         m.games.every(g => g && Array.isArray(g.pts) && g.pts.length === 4 && g.pts.every(x => Number.isSafeInteger(x) && Math.abs(x) < 1e6) && typeof g.label === 'string' && g.label.length < 40) &&
         [0,12,24].includes(m.length) && Number.isInteger(m.dealer) && m.dealer >= 0 && m.dealer < 4){
-      match = {games:m.games.map(g => ({pts:g.pts.slice(), label:g.label})), length:m.length, dealer:m.dealer, level:[0,1,2,3].includes(m.level) ? m.level : settings.level};
+      match = {games:m.games.map(g => ({pts:g.pts.slice(), label:g.label})), length:m.length, dealer:m.dealer, bock:Number.isInteger(m.bock) && m.bock >= 0 && m.bock <= 400 ? m.bock : 0, level:[0,1,2,3].includes(m.level) ? m.level : settings.level};
     }
     const G = match && validGame(o.G) ? o.G : null;
     return {v:1, settings, match: G || (match && match.games.length) ? match : null, G};
@@ -712,7 +716,7 @@ function render(){
   const tot = S ? totals() : [0,0,0,0];
   const m = S && S.match;
   const nr = m ? m.games.length + (G && G.phase !== 'over' ? 1 : 0) : 0;
-  $('#info').innerHTML = m ? 'Spiel <b>'+Math.max(1,nr)+(m.length ? '/'+m.length : '')+'</b> · '+LEVELS[m.level]+' · Du: <b>'+fmt(tot[0])+'</b>' : 'Doppelkopf';
+  $('#info').innerHTML = m ? 'Spiel <b>'+Math.max(1,nr)+(m.length ? '/'+m.length : '')+'</b> · '+LEVELS[m.level]+(G && G.bock ? ' · <b>Bock</b>'+(m.bock ? ' (+'+m.bock+')' : '') : '')+' · Du: <b>'+fmt(tot[0])+'</b>' : 'Doppelkopf';
   for (let p = 1; p <= 3; p++) renderSeat(p);
   renderMe();
   renderTrick();
@@ -864,7 +868,8 @@ function step(){
   if (G.phase === 'over'){
     if (!G.recorded){
       G.recorded = true;
-      S.match.games.push({pts:G.result.pts.slice(), label:gameLabel(G)});
+      S.match.games.push({pts:G.result.pts.slice(), label:gameLabelBock(G)});
+      if (G.result.bockTrigger) S.match.bock = (S.match.bock || 0) + 4;
       save(); render();
     }
     setMsg('');
@@ -876,6 +881,8 @@ function gameLabel(G){
   if (G.hochzeit >= 0) return 'Hochzeit ('+NAMES[G.hochzeit]+(G.alone ? ', allein' : '')+')';
   if (G.alone) return 'Stilles Solo';
   return 'Normalspiel';
+}
+function gameLabelBock(G){ return gameLabel(G) + (G.bock ? ' · Bock' : '');
 }
 function gameStartInfo(G){
   if (G.solist >= 0) banner((G.solist === 0 ? 'Du spielst' : NAMES[G.solist]+' spielt')+' ein '+TYPE_NAME[G.type]+'!');
@@ -966,8 +973,8 @@ function showStart(){
   }));
   $('#oNew').addEventListener('click', ev => {
     if (canResume && ev.target.dataset.ok !== '1'){ ev.target.dataset.ok = '1'; ev.target.textContent = 'Wirklich neu? Nochmal tippen'; return; }
-    S.match = {games:[], length:st.length, dealer:3, level:st.level};
-    S.G = newGame(S.match.dealer);
+    S.match = {games:[], length:st.length, dealer:3, level:st.level, bock:0};
+    S.G = startGame();
     shownTrick = 0; lastTrickKey = '';
     closeOverlay(); step();
   });
@@ -982,7 +989,7 @@ function showVorbehalt(){
   const o = overlay('<h2>Dein Vorbehalt</h2>'+(prev ? '<p class="small">'+prev+'</p>' : '')+hint+
     '<div class="row"><button class="primary" data-d="'+opts[0]+'">'+label[opts[0]]+'</button></div>'+
     '<div class="row">'+opts.slice(1).map(d => '<button data-d="'+d+'">'+label[d]+'</button>').join('')+'</div>'+
-    '<p class="hint">Damensolo: nur Damen Trumpf · Bubensolo: nur Buben Trumpf · Fleischlos: kein Trumpf. Im Solo zählt alles dreifach.</p>', 'top');
+    '<p class="hint">Damensolo: nur Damen Trumpf · Bubensolo: nur Buben Trumpf · Fleischlos: kein Trumpf. Solo: keine Ansagen, Solist ±15, jeder Gegner ∓5.</p>', 'top');
   o.querySelectorAll('button[data-d]').forEach(b => b.addEventListener('click', () => {
     G.decl[0] = b.dataset.d;
     closeOverlay();
@@ -1001,13 +1008,14 @@ function showResult(){
   const tot = totals();
   const m = S.match, over = m.length && m.games.length >= m.length;
   let html = '<h2>'+head+' '+(youWon ? '🎉' : '')+'</h2>'+
-    '<p><b>'+gameLabel(G)+'</b></p>'+
+    '<p><b>'+gameLabelBock(G)+'</b></p>'+
     '<p><span class="tag re">Re</span> '+names('re')+': <b>'+r.aug.re+'</b> Augen<br><span class="tag kontra">Kontra</span> '+names('kontra')+': <b>'+r.aug.kontra+'</b> Augen</p>'+
     (annList ? '<p class="small">Ansagen – '+annList+'</p>' : '')+
     (items ? '<h3>Spielpunkte ('+r.game+')</h3><ul class="res">'+items+'</ul>' : '')+
     (extras ? '<h3>Sonderpunkte</h3><ul class="res">'+extras+'</ul>' : '')+
-    (r.mult > 1 ? '<p>Re/Kontra angesagt: ×'+r.mult+'</p>' : '')+
-    (r.solo ? '<p>Solo: Der Alleinspieler erhält dreifach.</p>' : '')+
+    (r.solo ? '<p>Solo: Solist ±15, jeder Gegner ∓5.</p>' : '')+
+    (G.bock ? '<p><b>Bockspiel: zählt doppelt (×2).</b></p>' : '')+
+    (r.bockTrigger ? '<p><b>🐐 Bockrunde! Der Verlierer hat keine Augen geholt – die nächsten 4 Spiele zählen doppelt.</b></p>' : '')+
     '<table class="sc"><tr><th></th>'+NAMES.map(n => '<th>'+n+'</th>').join('')+'</tr>'+
     '<tr><td>Dieses Spiel</td>'+r.pts.map(x => '<td class="'+(x > 0 ? 'pos' : x < 0 ? 'neg' : '')+'">'+fmt(x)+'</td>').join('')+'</tr>'+
     '<tr class="sum"><td>Gesamt</td>'+tot.map(x => '<td>'+fmt(x)+'</td>').join('')+'</tr></table>';
@@ -1021,9 +1029,14 @@ function showResult(){
   if (over) $('#oNew').addEventListener('click', () => { S.G = null; S.match = null; save(); showStart(); });
   else $('#oNext').addEventListener('click', () => { closeOverlay(); nextGame(); });
 }
+function startGame(){
+  const G = newGame(S.match.dealer);
+  if (S.match.bock > 0){ G.bock = true; S.match.bock--; }
+  return G;
+}
 function nextGame(){
   S.match.dealer = (S.match.dealer + 1) % 4;
-  S.G = newGame(S.match.dealer);
+  S.G = startGame();
   shownTrick = 0; lastTrickKey = '';
   step();
 }
@@ -1048,7 +1061,7 @@ function showTrumps(){
     (list.length ? '<p class="small">Höchster zuerst. Bei zwei gleichen Karten sticht die zuerst gespielte.</p><div class="trumps">'+cards+'</div>' : '<p>Kein Trumpf – jede Farbe für sich.</p>')+
     '<h3>Fehlfarben ('+suits+')</h3><p>'+fehl+'</p>'+
     '<h3>Kartenwerte</h3><p>As 11 · Zehn 10 · König 4 · Dame 3 · Bube 2 (zusammen 240 Augen)</p>'+
-    '<h3>Wertung</h3><p>Re gewinnt ab 121 Augen. Je 1 Punkt für gewonnen, keine 90, 60, 30, schwarz, dazu +1 je angesagter Absage. Re/Kontra verdoppeln. Sonderpunkte: Doppelkopf (Stich ≥ 40 Augen), Fuchs gefangen, Karlchen (Kreuz Bube macht den letzten Stich), gegen die Alten.</p>'+
+    '<h3>Wertung</h3><p>Re gewinnt ab 121 Augen. Je 1 Punkt für gewonnen, keine 90, 60, 30, schwarz. Ansage (Re/Kontra) bis zur 2. eigenen Karte: +1 für die Gewinner. Solo: keine Ansagen, Solist ±15, jeder Gegner ∓5. Bockrunde: Holt der Verlierer keine Augen, zählen die nächsten 4 Spiele doppelt. Sonderpunkte: Doppelkopf (Stich ≥ 40 Augen), Fuchs gefangen, Karlchen (Kreuz Bube macht den letzten Stich), gegen die Alten.</p>'+
     '<p class="small">Trumpf und Fehl müssen bedient werden. Wer Fehl nicht bedienen kann, muss stechen – Fehl abwerfen ist nicht erlaubt.</p>'+
     '<div class="row" style="margin-top:10px"><button class="primary" id="oBack">Schließen</button></div>', '', true);
   $('#oBack').addEventListener('click', closeOverlay);
@@ -1082,7 +1095,7 @@ $('#hand').addEventListener('click', () => { if (sel){ sel = null; renderHand();
 S = load() || {v:1, settings:Object.assign({}, DEFAULT_SETTINGS), match:null, G:null};
 layout();
 const testHash = location.hash.slice(1);
-if (testHash === 'test'){ S.match = {games:[], length:12, dealer:3, level:S.settings.level}; S.G = newGame(3); step(); }
+if (testHash === 'test'){ S.match = {games:[], length:12, dealer:3, level:S.settings.level, bock:0}; S.G = startGame(); step(); }
 else if (S.G){ step(); if (!$('#ov')) showMenu(); }
 else showStart();
 </script>

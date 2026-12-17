@@ -16,12 +16,14 @@ Doppelkopf im Browser: Du spielst gegen drei Computer. Alles steckt in einer ein
 - Re = Spieler mit Kreuz Dame („die Alten“). Re gewinnt ab 121 Augen.
 - **Hochzeit:** Wer beide Kreuz Damen hat, sagt Hochzeit an. Der erste Fehlstich eines anderen Spielers (innerhalb
   der ersten 3 Stiche) macht ihn zum Partner, sonst spielt der Hochzeiter allein (Wertung wie ein Solo).
-- **Solos:** Damensolo, Bubensolo, Fleischlos. Solist zählt dreifach, keine Sonderpunkte im Solo.
-- **Ansagen:** Re/Kontra bis zur 2. eigenen Karte, keine 90/60/30/schwarz jeweils einen Stich später
-  (bei Hochzeit ab dem Klärungsstich).
-- **Wertung:** 1 Punkt für gewonnen, je 1 für keine 90/60/30/schwarz, +1 je angesagter Absage,
+- **Solos:** Damensolo, Bubensolo, Fleischlos. Keine Ansagen, keine Sonderpunkte. Wertung fest: Solist ±15, jeder Gegner ∓5
+  (gilt auch für eine Hochzeit ohne Partner).
+- **Ansage:** Nur Ansage auf Sieg (Re oder Kontra) bis zur 2. eigenen Karte (bei Hochzeit ab dem Klärungsstich), +1 Punkt für die Gewinner.
+- **Wertung:** 1 Punkt für gewonnen, je 1 für keine 90/60/30/schwarz, +1 je Ansage,
   ± 1 je Sonderpunkt (Doppelkopf ≥ 40 Augen, Fuchs gefangen, Karlchen = Kreuz Bube macht den letzten Stich,
-  gegen die Alten). Re und Kontra verdoppeln jeweils.
+  gegen die Alten).
+- **Bockrunde:** Holt die Verliererpartei keine Augen (auch „schwarz“), zählen die nächsten 4 Spiele doppelt.
+  Weitere Bockrunden werden hinten angehängt.
 
 ## Schwierigkeitsgrade
 | Stufe | Verhalten |
